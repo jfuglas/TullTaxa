@@ -1,0 +1,724 @@
+{
+  "datum": "2026-03-22T10:02:35.649513",
+  "modell": "claude-sonnet-4-20250514",
+  "graf_noder": 29181,
+  "antal_tester": 10,
+  "kapitel_precision": "90%",
+  "hs4_precision": "90%",
+  "total_kostnad_usd": 0.2578,
+  "totalt_api_anrop": 48,
+  "resultat": [
+    {
+      "nr": 1,
+      "indata": "Fryst laxfilé, odlad, 500g förpackning",
+      "slutkod": "0304810010",
+      "beskrivning": "Atlantlax (Salmo salar)",
+      "giltig": true,
+      "kapitel_korrekt": true,
+      "hs4_korrekt": true,
+      "forvantad_kapitel": "03",
+      "faktisk_kapitel": "03",
+      "forvantad_hs4": "0304",
+      "faktisk_hs4": "0304",
+      "tull": "—",
+      "cbam": false,
+      "antidumping": false,
+      "deklarerbar_import": true,
+      "deklarerbar_export": false,
+      "konfidens_per_steg": [
+        "hög",
+        "hög",
+        "hög",
+        "hög",
+        "hög"
+      ],
+      "konfidens_snitt": 3.0,
+      "sokvag": [
+        "I",
+        "03",
+        "0304",
+        "030481",
+        "0304810010"
+      ],
+      "api_anrop": 5,
+      "kostnad_usd": 0.0289,
+      "tid_s": 15.6,
+      "motiveringar": [
+        {
+          "niva": "Avdelning",
+          "kod": "I",
+          "motivering": "Fryst laxfilé är en animalieprodukt som härrör från fisk, vilket klassificeras under Avdelning I \"Levande djur och animalieprodukter\" enligt GIR 1.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "Kapitel (2-siffrigt)",
+          "kod": "03",
+          "motivering": "Fryst laxfilé är en fiskprodukt som direkt faller under kapitel 03 som omfattar \"fisk samt kräftdjur, blötdjur och andra ryggradslösa vattendjur\". Enligt GIR 1 bestäms klassificeringen av rubrikens lydelse.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "HS-nummer (4-siffrigt)",
+          "kod": "0304",
+          "motivering": "Produkten är fiskfiléer som är frysta, vilket direkt motsvarar beskrivningen i nr 0304 \"Fiskfiléer och annat fiskkött (även hackat eller malet), färska, kylda eller frysta\". Enligt GIR 1 bestäms klassificeringen av rubrikens lydelse.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "Undernummer (6-siffrigt)",
+          "kod": "030481",
+          "motivering": "Fryst laxfilé klassificeras under frysta filéer av atlantlax (Salmo salar) enligt GIR 1, då produktbeskrivningen exakt motsvarar rubrikens lydelse för frysta laxfiléer.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "Taric-nummer (10-siffrigt)",
+          "kod": "0304810010",
+          "motivering": "Produkten är fryst laxfilé av odlad lax, vilket med största sannolikhet är atlantlax (Salmo salar) som är den dominerande odlade laxarten globalt. Enligt GIR 1 klassificeras varan efter den mest specifika beskrivningen.",
+          "konfidens": "hög",
+          "alternativ": null
+        }
+      ]
+    },
+    {
+      "nr": 2,
+      "indata": "Bluetooth-högtalare med mikrofon och batteri",
+      "slutkod": "8518210090",
+      "beskrivning": "Andra",
+      "giltig": true,
+      "kapitel_korrekt": true,
+      "hs4_korrekt": true,
+      "forvantad_kapitel": "85",
+      "faktisk_kapitel": "85",
+      "forvantad_hs4": "8518",
+      "faktisk_hs4": "8518",
+      "tull": "—",
+      "cbam": false,
+      "antidumping": false,
+      "deklarerbar_import": true,
+      "deklarerbar_export": false,
+      "konfidens_per_steg": [
+        "hög",
+        "hög",
+        "hög",
+        "hög",
+        "hög"
+      ],
+      "konfidens_snitt": 3.0,
+      "sokvag": [
+        "XVI",
+        "85",
+        "8518",
+        "851821",
+        "8518210090"
+      ],
+      "api_anrop": 5,
+      "kostnad_usd": 0.0303,
+      "tid_s": 17.4,
+      "motiveringar": [
+        {
+          "niva": "Avdelning",
+          "kod": "XVI",
+          "motivering": "Bluetooth-högtalare är en elektrisk apparat för ljudåtergivning som klassificeras under avdelning XVI \"Maskiner och apparater; elektrisk materiel\". Enligt GIR 1 bestäms klassificeringen av varans huvudsakliga funktion som elektrisk ljudapparat.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "Kapitel (2-siffrigt)",
+          "kod": "85",
+          "motivering": "Bluetooth-högtalare med mikrofon och batteri är en elektrisk apparat för återgivning av ljud, vilket direkt omfattas av kapitel 85 som inkluderar \"apparater för inspelning eller återgivning av ljud\". Enligt GIR 1 bestäms klassificeringen av rubrikens lydelse.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "HS-nummer (4-siffrigt)",
+          "kod": "8518",
+          "motivering": "Bluetooth-högtalaren klassificeras enligt GIR 1 under nr 8518 som omfattar \"högtalare, med eller utan hölje\" samt \"satser bestående av en mikrofon och en eller flera högtalare\". Produkten är en sats med både högtalare och mikrofon.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "Undernummer (6-siffrigt)",
+          "kod": "851821",
+          "motivering": "Bluetooth-högtalaren är primärt en enstaka högtalare med hölje (batteriet och Bluetooth-funktionen utgör det inbyggda höljet). Mikrofonfunktionen är sekundär och ändrar inte huvudklassificeringen enligt GIR 3a.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "Taric-nummer (10-siffrigt)",
+          "kod": "8518210090",
+          "motivering": "Bluetooth-högtalaren är en enstaka högtalare med hölje som inte uppfyller de specifika tekniska kraven för kod 8518210020 (impedans 4-16 ohm, märkeffekt 2-20W, för TV/videomonitorer), och är inte avsedd för civila luftfartyg.",
+          "konfidens": "hög",
+          "alternativ": null
+        }
+      ]
+    },
+    {
+      "nr": 3,
+      "indata": "Orostad kaffebönor, arabica, 1kg",
+      "slutkod": "090111",
+      "beskrivning": "Kaffe, orostat: Koffeinhaltigt",
+      "giltig": true,
+      "kapitel_korrekt": true,
+      "hs4_korrekt": true,
+      "forvantad_kapitel": "09",
+      "faktisk_kapitel": "09",
+      "forvantad_hs4": "0901",
+      "faktisk_hs4": "0901",
+      "tull": "0%",
+      "cbam": false,
+      "antidumping": false,
+      "deklarerbar_import": true,
+      "deklarerbar_export": true,
+      "konfidens_per_steg": [
+        "hög",
+        "hög",
+        "hög",
+        "hög"
+      ],
+      "konfidens_snitt": 3.0,
+      "sokvag": [
+        "II",
+        "09",
+        "0901",
+        "090111"
+      ],
+      "api_anrop": 4,
+      "kostnad_usd": 0.0176,
+      "tid_s": 14.7,
+      "motiveringar": [
+        {
+          "niva": "Avdelning",
+          "kod": "II",
+          "motivering": "Orostade kaffebönor är vegetabiliska produkter i naturligt tillstånd från kaffeväxten, vilket direkt faller under avdelning II \"Vegetabiliska produkter\" enligt GIR 1.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "Kapitel (2-siffrigt)",
+          "kod": "09",
+          "motivering": "Orostade kaffebönor klassificeras direkt under kapitel 09 \"KAFFE, TE, MATTE OCH KRYDDOR\" enligt GIR 1, då rubrikens lydelse tydligt omfattar kaffe i dess naturliga form.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "HS-nummer (4-siffrigt)",
+          "kod": "0901",
+          "motivering": "Orostade kaffebönor av arabica klassificeras direkt under rubrik 0901 som omfattar \"Kaffe, även rostat eller befriat från koffein\". Enligt GIR 1 bestäms klassificeringen av rubrikens lydelse, och orostat kaffe ingår uttryckligen i denna rubrik.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "Undernummer (6-siffrigt)",
+          "kod": "090111",
+          "motivering": "Orostade kaffebönor av arabica-sort är koffeinhaltigt kaffe som inte genomgått rostningsprocessen. Enligt GIR 1 klassificeras varan direkt under den rubrik som mest specifikt beskriver den.",
+          "konfidens": "hög",
+          "alternativ": null
+        }
+      ]
+    },
+    {
+      "nr": 4,
+      "indata": "Bomullströja, herr, stickad, storlek L",
+      "slutkod": "61102091",
+      "beskrivning": "Andra: För män eller pojkar",
+      "giltig": true,
+      "kapitel_korrekt": true,
+      "hs4_korrekt": true,
+      "forvantad_kapitel": "61",
+      "faktisk_kapitel": "61",
+      "forvantad_hs4": "6110",
+      "faktisk_hs4": "6110",
+      "tull": "—",
+      "cbam": false,
+      "antidumping": false,
+      "deklarerbar_import": true,
+      "deklarerbar_export": true,
+      "konfidens_per_steg": [
+        "hög",
+        "hög",
+        "hög",
+        "hög",
+        "hög"
+      ],
+      "konfidens_snitt": 3.0,
+      "sokvag": [
+        "XI",
+        "61",
+        "6110",
+        "611020",
+        "61102091"
+      ],
+      "api_anrop": 5,
+      "kostnad_usd": 0.0226,
+      "tid_s": 16.0,
+      "motiveringar": [
+        {
+          "niva": "Avdelning",
+          "kod": "XI",
+          "motivering": "Bomullströja är en textilvara tillverkad av bomull (textilfiber) och klassificeras enligt GIR 1 under Avdelning XI som omfattar textilvaror och klädesplagg.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "Kapitel (2-siffrigt)",
+          "kod": "61",
+          "motivering": "Bomullströja som är stickad klassificeras som kläder av trikå enligt kapitel 61. Stickade varor (trikå) klassificeras i kapitel 61, medan vävda kläder hör till kapitel 62.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "HS-nummer (4-siffrigt)",
+          "kod": "6110",
+          "motivering": "En bomullströja för herr som är stickad klassificeras som \"tröjor, pullovrar, koftor, västar och liknande artiklar, av trikå\" enligt nr 6110. Enligt GIR 1 bestäms klassificeringen av rubrikens lydelse, och en stickad tröja faller tydligt under denna kategori.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "Undernummer (6-siffrigt)",
+          "kod": "611020",
+          "motivering": "Produkten är en bomullströja av trikå, och bomull är det huvudsakliga materialet som specificeras. Enligt GIR 1 klassificeras varan direkt under den rubrik som mest specifikt beskriver materialet.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "KN-nummer (8-siffrigt)",
+          "kod": "61102091",
+          "motivering": "Bomullströjan är för herr och är inte specificerad som lätt tröja med rull-, polo- eller turtleneckkrage, vilket gör att den faller under \"andra\" tröjor för män eller pojkar enligt GIR 1.",
+          "konfidens": "hög",
+          "alternativ": null
+        }
+      ]
+    },
+    {
+      "nr": 5,
+      "indata": "Litiumjonbatteri 3.7V 2000mAh för mobiltelefon",
+      "slutkod": "8507600090",
+      "beskrivning": "Andra",
+      "giltig": true,
+      "kapitel_korrekt": true,
+      "hs4_korrekt": true,
+      "forvantad_kapitel": "85",
+      "faktisk_kapitel": "85",
+      "forvantad_hs4": "8507",
+      "faktisk_hs4": "8507",
+      "tull": "2.7%",
+      "cbam": false,
+      "antidumping": false,
+      "deklarerbar_import": true,
+      "deklarerbar_export": false,
+      "konfidens_per_steg": [
+        "hög",
+        "hög",
+        "hög",
+        "hög",
+        "hög"
+      ],
+      "konfidens_snitt": 3.0,
+      "sokvag": [
+        "XVI",
+        "85",
+        "8507",
+        "850760",
+        "8507600090"
+      ],
+      "api_anrop": 5,
+      "kostnad_usd": 0.0505,
+      "tid_s": 21.6,
+      "motiveringar": [
+        {
+          "niva": "Avdelning",
+          "kod": "XVI",
+          "motivering": "Litiumjonbatterier för mobiltelefoner är elektrisk materiel som används för energilagring i elektroniska apparater, vilket faller under Avdelning XVI \"Maskiner och apparater; elektrisk materiel\". Enligt GIR 1 klassificeras varan efter dess huvudsakliga funktion som elektrisk komponent.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "Kapitel (2-siffrigt)",
+          "kod": "85",
+          "motivering": "Litiumjonbatterier är elektriska ackumulatorer som lagrar elektrisk energi och klassificeras under kapitel 85 som täcker elektriska maskiner och apparater samt elektrisk materiel. Enligt GIR 1 bestäms klassificeringen av rubrikens lydelse, och batterier faller tydligt under elektrisk materiel.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "HS-nummer (4-siffrigt)",
+          "kod": "8507",
+          "motivering": "Litiumjonbatteriet är en elektrisk ackumulator som kan laddas och urladdas upprepade gånger, vilket direkt faller under nr 8507 som omfattar \"Elektriska ackumulatorer\". Enligt GIR 1 bestäms klassificeringen av rubrikens lydelse.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "Undernummer (6-siffrigt)",
+          "kod": "850760",
+          "motivering": "Produkten är ett litiumjonbatteri, vilket direkt motsvarar undernummer 850760 \"Litiumjonackumulatorer\". Enligt GIR 1 bestäms klassificeringen av rubrikens lydelse.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "Taric-nummer (10-siffrigt)",
+          "kod": "8507600090",
+          "motivering": "Litiumjonbatteriet 3.7V 2000mAh för mobiltelefon passar inte under någon av de specifika underkategorierna som är avsedda för fordon, civila luftfartyg, elcyklar eller andra specialapplikationer. Enligt GIR regel 1 och 4 klassificeras det under \"Andra\" då det inte uppfyller kriterierna för de mer specifika rubrikerna.",
+          "konfidens": "hög",
+          "alternativ": null
+        }
+      ]
+    },
+    {
+      "nr": 6,
+      "indata": "Olivolja, extra virgin, 750ml glasflaska",
+      "slutkod": "1509200010",
+      "beskrivning": "På kärl rymmande högst 5 liter",
+      "giltig": true,
+      "kapitel_korrekt": true,
+      "hs4_korrekt": true,
+      "forvantad_kapitel": "15",
+      "faktisk_kapitel": "15",
+      "forvantad_hs4": "1509",
+      "faktisk_hs4": "1509",
+      "tull": "—",
+      "cbam": false,
+      "antidumping": false,
+      "deklarerbar_import": true,
+      "deklarerbar_export": false,
+      "konfidens_per_steg": [
+        "hög",
+        "hög",
+        "hög",
+        "hög",
+        "hög"
+      ],
+      "konfidens_snitt": 3.0,
+      "sokvag": [
+        "III",
+        "15",
+        "1509",
+        "150920",
+        "1509200010"
+      ],
+      "api_anrop": 5,
+      "kostnad_usd": 0.0224,
+      "tid_s": 16.2,
+      "motiveringar": [
+        {
+          "niva": "Avdelning",
+          "kod": "III",
+          "motivering": "Olivolja är en vegetabilisk olja som direkt klassificeras under Avdelning III \"Animaliska och vegetabiliska fetter och oljor\" enligt GIR 1, oavsett förpackning.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "Kapitel (2-siffrigt)",
+          "kod": "15",
+          "motivering": "Olivolja extra virgin är en vegetabilisk olja som direkt omfattas av kapitel 15 som behandlar animaliska och vegetabiliska fetter och oljor. Enligt GIR 1 bestäms klassificeringen av rubrikens lydelse som tydligt inkluderar vegetabiliska oljor.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "HS-nummer (4-siffrigt)",
+          "kod": "1509",
+          "motivering": "Olivolja extra virgin klassificeras direkt under nr 1509 som omfattar \"Olivolja och fraktioner av denna olja, även raffinerade men inte kemiskt modifierade\". Extra virgin olivolja är en specifik kvalitetsklass av olivolja som faller under denna rubrik.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "Undernummer (6-siffrigt)",
+          "kod": "150920",
+          "motivering": "Produkten är explicit märkt som \"extra virgin\" olivolja, vilket direkt motsvarar undernummer 150920 \"Extra jungfruolja\". Enligt GIR 1 bestäms klassificeringen av rubrikens lydelse.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "Taric-nummer (10-siffrigt)",
+          "kod": "1509200010",
+          "motivering": "Produkten är extra jungfruolivolja i 750ml glasflaska, vilket ryms inom kategorin \"på kärl rymmande högst 5 liter\" enligt GIR 1.",
+          "konfidens": "hög",
+          "alternativ": null
+        }
+      ]
+    },
+    {
+      "nr": 7,
+      "indata": "Plasthandväska med syntetiskt läderhängsle",
+      "slutkod": "392620",
+      "beskrivning": "Kläder och tillbehör till kläder (inbegripet handskar, halvhandskar och vantar)",
+      "giltig": true,
+      "kapitel_korrekt": false,
+      "hs4_korrekt": false,
+      "forvantad_kapitel": "42",
+      "faktisk_kapitel": "39",
+      "forvantad_hs4": "4202",
+      "faktisk_hs4": "3926",
+      "tull": "6.5%",
+      "cbam": false,
+      "antidumping": false,
+      "deklarerbar_import": true,
+      "deklarerbar_export": true,
+      "konfidens_per_steg": [
+        "hög",
+        "hög",
+        "hög",
+        "hög"
+      ],
+      "konfidens_snitt": 3.0,
+      "sokvag": [
+        "VII",
+        "39",
+        "3926",
+        "392620"
+      ],
+      "api_anrop": 4,
+      "kostnad_usd": 0.0199,
+      "tid_s": 14.7,
+      "motiveringar": [
+        {
+          "niva": "Avdelning",
+          "kod": "VII",
+          "motivering": "Handväskan är tillverkad av plast som huvudmaterial, vilket klassificeras under Avdelning VII \"Plast och plastvaror; gummi och gummivaror\". Enligt GIR 1 bestäms klassificeringen av varans huvudsakliga material.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "Kapitel (2-siffrigt)",
+          "kod": "39",
+          "motivering": "Handväskan är tillverkad av plast som huvudmaterial, vilket enligt GIR regel 1 klassificeras under kapitel 39 för plaster och plastvaror. Det syntetiska läderhängslet påverkar inte klassificeringen då väskans kropp utgör den väsentliga delen.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "HS-nummer (4-siffrigt)",
+          "kod": "3926",
+          "motivering": "En plasthandväska är en färdig vara av plast som inte passar under någon av de specifika rubrikerna 3901-3925, och klassificeras därför under 3926 \"Andra plastvaror\" enligt GIR 1. Att hängslet är av syntetiskt läder påverkar inte klassificeringen då handväskans huvudsakliga material är plast.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "Undernummer (6-siffrigt)",
+          "kod": "392620",
+          "motivering": "En plasthandväska klassificeras som tillbehör till kläder enligt undernummer 392620, eftersom handväskor är typiska klädesplagg-tillbehör som bärs tillsammans med kläder. Enligt GIR 1 bestäms klassificeringen av rubrikens lydelse.",
+          "konfidens": "hög",
+          "alternativ": null
+        }
+      ]
+    },
+    {
+      "nr": 8,
+      "indata": "Keramisk kaffemugg, handmålad, 300ml",
+      "slutkod": "6912002111",
+      "beskrivning": "Handgjorda: Bords- och köksartiklar, med undantag för kryddkvarnar och deras keramiska malverk, kaffekvarnar, knivvässare, vässare, köksverktyg som ska användas för skärning, malning, rivning, skivning, skrapning och skalning, keramiska pizzastenar gjorda av kordierit av det slag som används för gräddning av pizza eller bröd",
+      "giltig": true,
+      "kapitel_korrekt": true,
+      "hs4_korrekt": true,
+      "forvantad_kapitel": "69",
+      "faktisk_kapitel": "69",
+      "forvantad_hs4": "6912",
+      "faktisk_hs4": "6912",
+      "tull": "—",
+      "cbam": false,
+      "antidumping": true,
+      "deklarerbar_import": true,
+      "deklarerbar_export": false,
+      "konfidens_per_steg": [
+        "hög",
+        "hög",
+        "hög",
+        "hög",
+        "hög"
+      ],
+      "konfidens_snitt": 3.0,
+      "sokvag": [
+        "XIII",
+        "69",
+        "6912",
+        "69120021",
+        "6912002111"
+      ],
+      "api_anrop": 5,
+      "kostnad_usd": 0.0225,
+      "tid_s": 14.2,
+      "motiveringar": [
+        {
+          "niva": "Avdelning",
+          "kod": "XIII",
+          "motivering": "Keramisk kaffemugg klassificeras enligt GIR 1 under Avdelning XIII \"Varor av sten, gips, cement, glas och keramik\" eftersom keramik är huvudmaterialet och avgör varans karaktär.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "Kapitel (2-siffrigt)",
+          "kod": "69",
+          "motivering": "En keramisk kaffemugg klassificeras under kapitel 69 \"Keramiska produkter\" enligt GIR 1, då rubriken direkt omfattar varor tillverkade av keramiskt material, oavsett dekorationsmetod.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "HS-nummer (4-siffrigt)",
+          "kod": "6912",
+          "motivering": "En keramisk kaffemugg är en köksartikel för hushållsbruk av keramiskt material som inte är porslin. Enligt GIR 1 klassificeras varan efter rubrikens lydelse och varans huvudsakliga funktion som hushållsartikel.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "KN-nummer (8-siffrigt)",
+          "kod": "69120021",
+          "motivering": "En kaffemugg är en bords- och köksartikel av keramiskt material. Utan närmare specifikation av keramiktypen klassificeras den som vanligt lergods enligt GIR 1.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "Taric-nummer (10-siffrigt)",
+          "kod": "6912002111",
+          "motivering": "En handmålad keramisk kaffemugg klassificeras som handgjord bords- och köksartikel av vanligt lergods. Produkten faller inte under de specificerade undantagen i koden.",
+          "konfidens": "hög",
+          "alternativ": null
+        }
+      ]
+    },
+    {
+      "nr": 9,
+      "indata": "Cykelhjälm i kolfiber, storlek M, vuxen",
+      "slutkod": "65061080",
+      "beskrivning": "Av annat material",
+      "giltig": true,
+      "kapitel_korrekt": true,
+      "hs4_korrekt": true,
+      "forvantad_kapitel": "65",
+      "faktisk_kapitel": "65",
+      "forvantad_hs4": "6506",
+      "faktisk_hs4": "6506",
+      "tull": "—",
+      "cbam": false,
+      "antidumping": false,
+      "deklarerbar_import": true,
+      "deklarerbar_export": true,
+      "konfidens_per_steg": [
+        "hög",
+        "hög",
+        "hög",
+        "hög",
+        "hög"
+      ],
+      "konfidens_snitt": 3.0,
+      "sokvag": [
+        "XII",
+        "65",
+        "6506",
+        "650610",
+        "65061080"
+      ],
+      "api_anrop": 5,
+      "kostnad_usd": 0.0202,
+      "tid_s": 16.8,
+      "motiveringar": [
+        {
+          "niva": "Avdelning",
+          "kod": "XII",
+          "motivering": "Cykelhjälmar klassificeras som huvudbonader enligt avdelning XII \"Skodon; hattar; paraplyer; konstgjorda blommor\", oavsett material. Kolfiber som material är sekundärt till varans funktion som skyddande huvudbonad.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "Kapitel (2-siffrigt)",
+          "kod": "65",
+          "motivering": "En cykelhjälm är en huvudbonad som bärs på huvudet för skydd, vilket faller under kapitel 65 som omfattar huvudbonader och delar till huvudbonader. Enligt GIR 1 bestäms klassificeringen av rubrikens lydelse.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "HS-nummer (4-siffrigt)",
+          "kod": "6506",
+          "motivering": "Cykelhjälm i kolfiber är en skyddshjälm som inte omfattas av de specifika kategorierna för hattar av filt, flätade material eller textilvaror. Enligt GIR regel 1 klassificeras den under 6506 som \"andra huvudbonader\".",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "Undernummer (6-siffrigt)",
+          "kod": "650610",
+          "motivering": "En cykelhjälm är en skyddshjälm avsedd att skydda huvudet vid olyckor, vilket faller under den specifika kategorin för skyddshjälmar enligt GIR 1.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "KN-nummer (8-siffrigt)",
+          "kod": "65061080",
+          "motivering": "Cykelhjälmen är tillverkad av kolfiber, vilket inte är plast utan ett kompositmaterial baserat på kolfibrer. Enligt GIR 1 klassificeras den därför under \"av annat material\" då kolfiber inte omfattas av plastdefinitionen.",
+          "konfidens": "hög",
+          "alternativ": null
+        }
+      ]
+    },
+    {
+      "nr": 10,
+      "indata": "Hundmat, torrfoder, lammsmak, 10kg säck",
+      "slutkod": "23091011",
+      "beskrivning": "Inte innehållande stärkelse eller innehållande högst 10|viktprocent stärkelse: Inte innehållande mjölkprodukter eller innehållande mindre än 10|viktprocent mjölkprodukter",
+      "giltig": true,
+      "kapitel_korrekt": true,
+      "hs4_korrekt": true,
+      "forvantad_kapitel": "23",
+      "faktisk_kapitel": "23",
+      "forvantad_hs4": "2309",
+      "faktisk_hs4": "2309",
+      "tull": "0%",
+      "cbam": false,
+      "antidumping": false,
+      "deklarerbar_import": true,
+      "deklarerbar_export": true,
+      "konfidens_per_steg": [
+        "hög",
+        "hög",
+        "hög",
+        "hög",
+        "hög"
+      ],
+      "konfidens_snitt": 3.0,
+      "sokvag": [
+        "IV",
+        "23",
+        "2309",
+        "230910",
+        "23091011"
+      ],
+      "api_anrop": 5,
+      "kostnad_usd": 0.0229,
+      "tid_s": 15.4,
+      "motiveringar": [
+        {
+          "niva": "Avdelning",
+          "kod": "IV",
+          "motivering": "Hundmat är en livsmedelsberedning avsedd för djur och klassificeras enligt GIR 1 under Avdelning IV som omfattar livsmedelsberedningar. Torrfoder för husdjur är specifikt en bearbetad livsmedelsberedning.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "Kapitel (2-siffrigt)",
+          "kod": "23",
+          "motivering": "Hundmat klassificeras som beredda fodermedel enligt kapitel 23, som omfattar foder för djur. Detta följer GIR 1 då rubrikens lydelse tydligt inkluderar \"beredda fodermedel\".",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "HS-nummer (4-siffrigt)",
+          "kod": "2309",
+          "motivering": "Hundmat i form av torrfoder är en beredning avsedd för utfodring av djur, vilket direkt motsvarar beskrivningen i nr 2309. Enligt GIR 1 klassificeras varan efter den mest specifika rubriken som täcker dess användning.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "Undernummer (6-siffrigt)",
+          "kod": "230910",
+          "motivering": "Hundmat i torrfoder i 10kg säck är hundmat i detaljhandelsförpackning enligt rubrikens lydelse. Enligt GIR 1 bestäms klassificeringen av rubrikens exakta formulering.",
+          "konfidens": "hög",
+          "alternativ": null
+        },
+        {
+          "niva": "KN-nummer (8-siffrigt)",
+          "kod": "23091011",
+          "motivering": "Torrfoder för hundar innehåller typiskt låga halter av stärkelse (under 10%) och mjölkprodukter (under 10%), då det huvudsakligen består av kött, fett och andra proteinkällor. Enligt GIR 1 klassificeras varan efter den mest specifika beskrivningen.",
+          "konfidens": "hög",
+          "alternativ": null
+        }
+      ]
+    }
+  ]
+}

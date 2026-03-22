@@ -1,0 +1,40 @@
+# Miljövariabler (HEMLIGT — committa aldrig!)
+.env
+
+# Genererade filer
+graph.pickle
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+~$*
+Thumbs.db
+.DS_Store
+
+# Poetry
+dist/
+
+# Data files (large, not source code)
+TullTaxaXML/
+NomenclatureSV.xlsx
+Tariff_Fildistribution_Specifikation_EN_2.9.pdf
+
+# Generated HTML visualizations
+graf_*.html
+
+# Vendored JS libraries
+lib/
+
+# LLM call logs
+logs/
+
+# Claude Code
+.claude/
