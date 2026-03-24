@@ -27,6 +27,7 @@ from src.config import (
     LEVEL_NAMES,
     MAX_RETRIES,
     MAX_TOKENS,
+    MODEL_CHOICE,
     TEMPERATURE,
 )
 from src.models import ClassificationChoice, ClassificationResult, ClassificationStep
@@ -57,9 +58,14 @@ def _log_llm_call(event: str, **fields):
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
-# ── Cost estimate per token (Sonnet 4) ───────────────────────────
-_INPUT_COST_PER_TOKEN = 3.0 / 1_000_000
-_OUTPUT_COST_PER_TOKEN = 15.0 / 1_000_000
+# ── Cost estimate per token (model-dependent) ────────────────────
+_COST_TABLE = {
+    1: (3.0 / 1_000_000, 15.0 / 1_000_000),   # Sonnet 4.6: $3/$15 per M tokens
+    2: (15.0 / 1_000_000, 75.0 / 1_000_000),   # Opus 4.6: $15/$75 per M tokens
+}
+_INPUT_COST_PER_TOKEN, _OUTPUT_COST_PER_TOKEN = _COST_TABLE.get(
+    MODEL_CHOICE, (3.0 / 1_000_000, 15.0 / 1_000_000)
+)
 
 
 # ── Graph loading ────────────────────────────────────────────────

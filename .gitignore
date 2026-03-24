@@ -1,8 +1,7 @@
 # Miljövariabler (HEMLIGT — committa aldrig!)
 .env
 
-# Genererade filer
-graph.pickle
+# graph.pickle is committed — needed at deploy time (no XML on server)
 
 # Python
 __pycache__/
@@ -26,6 +25,8 @@ dist/
 TullTaxaXML/
 NomenclatureSV.xlsx
 Tariff_Fildistribution_Specifikation_EN_2.9.pdf
+DDS2-EBTI_Full/
+DDS2-EBTI_Full.zip
 
 # Generated HTML visualizations
 graf_*.html

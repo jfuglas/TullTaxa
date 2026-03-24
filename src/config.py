@@ -19,10 +19,11 @@ MAX_TOKENS = 400
 MAX_RETRIES = 1  # Retries on failed response parsing
 
 # ── File paths ───────────────────────────────────────────────────
-GRAPH_PATH = "graph.pickle"
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent
+GRAPH_PATH = str(_PROJECT_ROOT / "graph.pickle")
 
 # Swedish Customs (Tullverket) XML files (full distribution)
-XML_DIR = Path("TullTaxaXML")
+XML_DIR = _PROJECT_ROOT / "TullTaxaXML"
 GOODS_NOMENCLATURE_XML = XML_DIR / "GoodsNomenclature_f80e2294-90ce-4748-82e3-69f6f7412d3a_260302.xml.xml"
 DECLARABLE_XML = XML_DIR / "DeclarableGoodsNomenclature_f80e2294-90ce-4748-82e3-69f6f7412d3a_260302.xml.xml"
 MEASURE_XML = XML_DIR / "Measure_f80e2294-90ce-4748-82e3-69f6f7412d3a_260302.xml.xml"
@@ -30,7 +31,7 @@ FOOTNOTE_XML = XML_DIR / "Footnote_f80e2294-90ce-4748-82e3-69f6f7412d3a_260302.x
 MEASURE_TYPE_XML = XML_DIR / "MeasureType_f80e2294-90ce-4748-82e3-69f6f7412d3a_260302.xml.xml"
 
 # Fallback: NomenclatureSV.xlsx (if XML files are missing)
-NOMENCLATURE_XLSX_PATH = Path("NomenclatureSV.xlsx")
+NOMENCLATURE_XLSX_PATH = _PROJECT_ROOT / "NomenclatureSV.xlsx"
 
 # ── Measure types to extract ─────────────────────────────────────
 # Series C = duties
