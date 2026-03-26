@@ -17,6 +17,7 @@ sys.path.insert(0, _PROJECT_ROOT)
 from dotenv import load_dotenv
 load_dotenv(Path(_PROJECT_ROOT) / ".env", override=True)
 
+import anthropic
 import streamlit as st
 
 from src.classifier import classify_product_top3
@@ -121,6 +122,7 @@ st.caption(f"Graph: {G.number_of_nodes():,} nodes  |  Top-3 classification")
 product_desc = st.text_area(
     "Product description",
     height=120,
+    max_chars=2000,
     placeholder="Enter a product description in any language...",
 )
 
@@ -142,7 +144,20 @@ with st.expander("Trade details (not yet used in classification)", expanded=Fals
 if st.button("Classify", type="primary", disabled=not product_desc.strip()):
     with st.spinner("Classifying... (this takes 30-60 seconds)"):
         start = time.time()
-        results = classify_product_top3(G, product_desc.strip())
+        try:
+            results = classify_product_top3(G, product_desc.strip())
+        except anthropic.AuthenticationError:
+            st.error("API key is missing or invalid. Check ANTHROPIC_API_KEY.")
+            st.stop()
+        except anthropic.RateLimitError:
+            st.error("API rate limit reached. Wait a moment and try again.")
+            st.stop()
+        except anthropic.APIConnectionError:
+            st.error("Could not connect to Anthropic API. Check your internet connection.")
+            st.stop()
+        except Exception as e:
+            st.error(f"Classification failed: {e}")
+            st.stop()
         elapsed = time.time() - start
 
     if not results:

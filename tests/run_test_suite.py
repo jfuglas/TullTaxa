@@ -176,7 +176,6 @@ def run_tests(only_from: int | None = None) -> None:
 
     correct_chapter = 0
     correct_hs4 = 0
-    total_cost = 0.0
     total_calls = 0
     total_time = 0.0
     new_rows: list[dict] = []
@@ -193,7 +192,6 @@ def run_tests(only_from: int | None = None) -> None:
         result = results[0]  # Best (highest confidence) result
         elapsed = time.time() - start
 
-        total_cost += result.estimated_cost_usd
         total_calls += result.api_calls
         total_time += elapsed
 
@@ -228,7 +226,7 @@ def run_tests(only_from: int | None = None) -> None:
             f"{result.final_code} [{status}] "
             f"duty={duty_display:>6s} "
             f"conf={conf_str} "
-            f"${result.estimated_cost_usd:.3f} {elapsed:.0f}s"
+            f"{elapsed:.0f}s"
         )
         if len(results) > 1:
             alt_codes = ", ".join(r.final_code for r in results[1:])
@@ -243,7 +241,6 @@ def run_tests(only_from: int | None = None) -> None:
                 "final_description": r.final_description,
                 "is_valid": r.is_valid,
                 "api_calls": r.api_calls,
-                "estimated_cost_usd": r.estimated_cost_usd,
                 "path": [
                     {
                         "level_name": step.level_name,
@@ -287,7 +284,6 @@ def run_tests(only_from: int | None = None) -> None:
     print(f"\n{'='*60}")
     print(f"Chapter correct: {correct_chapter}/{n} ({100*correct_chapter/n:.0f}%)")
     print(f"HS4 correct:     {correct_hs4}/{n} ({100*correct_hs4/n:.0f}%)")
-    print(f"Total cost:      ${total_cost:.4f}")
     print(f"Total API calls: {total_calls}")
     print(f"Avg time:        {total_time/n:.1f}s per product")
     print(f"{'='*60}")

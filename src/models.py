@@ -45,6 +45,5 @@ class ClassificationResult(BaseModel):
     final_description: str              # Description of the leaf code
     is_valid: bool                      # Whether the code exists in the graph
     api_calls: int                      # Total API calls for this result
-    estimated_cost_usd: float           # Estimated cost based on token usage
     top3_selection_prompt: str = ""     # Prompt used for top-3 section selection
     top3_selection_response: str = ""   # Raw response from top-3 selection
