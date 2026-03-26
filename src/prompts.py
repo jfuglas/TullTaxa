@@ -7,6 +7,8 @@ The prompts are designed to:
   - Produce structured responses that are easy to parse
 """
 
+from src.config import get_node_description
+
 SYSTEM_PROMPT = """\
 You are an expert in customs tariff classification, making decisions in the style of \
 Binding Tariff Information (BTI) decisions under EU regulations.
@@ -116,12 +118,7 @@ def format_option_line(code: str, node_data: dict) -> str:
           "0302: Fish, fresh or chilled (Duty: 12%) [CBAM]"
     """
     # Select best description
-    desc = (
-        node_data.get("full_description")
-        or node_data.get("description_sv")
-        or node_data.get("description_en")
-        or ""
-    )
+    desc = get_node_description(node_data)
 
     # Add metadata tags
     tags = []
@@ -179,19 +176,21 @@ def build_context_info(G, parent_code: str) -> str:
     if desc:
         parts.append(f"Classifying within: {parent_code} — {desc}")
 
-    # Footnotes that may be relevant
+    # Footnotes that may be relevant (max 2, truncated to 150 chars)
     footnotes = node_data.get("footnotes_sv")
     if footnotes:
-        # Show max 2 footnotes, truncated
-        fn_texts = []
+        # Normalize to list of (label, text) tuples regardless of storage format
+        fn_items: list[tuple[str, str]] = []
         if isinstance(footnotes, dict):
-            for fn_id, fn_text in list(footnotes.items())[:2]:
-                truncated = fn_text[:150] + "..." if len(fn_text) > 150 else fn_text
-                fn_texts.append(f"  Note {fn_id}: {truncated}")
+            fn_items = [(f"Note {fn_id}", fn_text) for fn_id, fn_text in list(footnotes.items())[:2]]
         elif isinstance(footnotes, list):
-            for fn_text in footnotes[:2]:
-                truncated = fn_text[:150] + "..." if len(fn_text) > 150 else fn_text
-                fn_texts.append(f"  Note: {truncated}")
+            fn_items = [("Note", fn_text) for fn_text in footnotes[:2]]
+
+        fn_texts = []
+        for label, fn_text in fn_items:
+            truncated = fn_text[:150] + "..." if len(fn_text) > 150 else fn_text
+            fn_texts.append(f"  {label}: {truncated}")
+
         if fn_texts:
             parts.append("Relevant notes:\n" + "\n".join(fn_texts))
 

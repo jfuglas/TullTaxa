@@ -19,7 +19,7 @@ from typing import Iterator
 
 import structlog
 
-from src.config import MEASURE_TYPES_TO_EXTRACT
+from src.config import MEASURE_TYPES_TO_EXTRACT, PARENT_LENGTHS
 
 log = structlog.get_logger()
 
@@ -385,14 +385,24 @@ def find_parent_code(sig_code: str) -> str | None:
         find_parent_code("0101")       → "01"        (chapter)
         find_parent_code("01")         → None        (chapter connects to section)
     """
-    # Hierarchy: 10 → 8 → 6 → 4 → 2
-    parent_lengths = {10: 8, 8: 6, 6: 4, 4: 2}
     code_len = len(sig_code)
 
-    if code_len in parent_lengths:
-        return sig_code[: parent_lengths[code_len]]
+    if code_len in PARENT_LENGTHS:
+        return sig_code[: PARENT_LENGTHS[code_len]]
 
     return None
+
+
+def _format_amount(amount: float) -> str:
+    """Format a numeric duty amount, dropping '.0' for whole numbers.
+
+    Args:
+        amount: The duty amount value.
+
+    Returns:
+        String representation without unnecessary decimals.
+    """
+    return str(int(amount)) if amount == int(amount) else str(amount)
 
 
 def format_duty(
@@ -403,28 +413,30 @@ def format_duty(
 ) -> str | None:
     """Format a duty rate as a readable string.
 
-    Examples:
-        format_duty(6.5, "01", None, None)        → "6.5%"
-        format_duty(2.6, "01", "TNE", "EUR")       → "2.6 EUR/TNE"
-        format_duty(17.7, "04", "DTN", "EUR")      → "17.7 EUR/DTN"
+    Handles two cases:
+      - Ad valorem (percentage): no unit → "6.5%"
+      - Specific duty (with unit): "2.6 EUR/TNE"
+
+    Args:
+        duty_amount: The duty rate value (None = no duty component).
+        duty_expression: Duty expression ID ("01" = ad valorem, "04" = specific, etc.).
+        measurement_unit: Unit code (e.g. "TNE", "DTN"), or None for ad valorem.
+        monetary_unit: Currency code (e.g. "EUR"), or None for ad valorem.
+
+    Returns:
+        Formatted string, or None if duty_amount is None.
     """
     if duty_amount is None:
         return None
 
-    # dutyExpressionId "01" without unit = ad valorem (percentage)
+    amount_str = _format_amount(duty_amount)
+
+    # Ad valorem (percentage) — no unit means percentage rate
     if not measurement_unit and not monetary_unit:
-        # Ad valorem — show as percentage
-        if duty_amount == int(duty_amount):
-            return f"{int(duty_amount)}%"
-        return f"{duty_amount}%"
+        return f"{amount_str}%"
 
-    # Specific duty with unit
-    parts = []
-    if duty_amount == int(duty_amount):
-        parts.append(str(int(duty_amount)))
-    else:
-        parts.append(str(duty_amount))
-
+    # Specific duty with unit (e.g. "2.6 EUR/TNE")
+    parts = [amount_str]
     if monetary_unit:
         parts.append(monetary_unit)
     if measurement_unit:

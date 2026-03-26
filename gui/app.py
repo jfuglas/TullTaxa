@@ -35,7 +35,12 @@ st.set_page_config(
 
 @st.cache_resource
 def load_graph():
-    """Load the tariff graph from pickle (cached across reruns)."""
+    """Load the tariff graph from pickle, cached across Streamlit reruns.
+
+    The @st.cache_resource decorator ensures the graph (~9 MB pickle)
+    is loaded only once and shared across all sessions. Calls st.stop()
+    if the pickle file is missing.
+    """
     path = Path(GRAPH_PATH)
     if not path.exists():
         st.error(f"Graph not found: {path}. Run `python -m src.build_graph` first.")
@@ -99,9 +104,13 @@ CURRENCIES = [
 ]
 
 # ── Confidence display helpers ───────────────────────────────────
+# Maps confidence level → icon and label for the UI
 
-CONF_ICON = {"high": "🟢", "medium": "🟡", "low": "🔴"}
-CONF_LABEL = {"high": "High", "medium": "Medium", "low": "Low"}
+CONF_DISPLAY = {
+    "high":   {"icon": "🟢", "label": "High"},
+    "medium": {"icon": "🟡", "label": "Medium"},
+    "low":    {"icon": "🔴", "label": "Low"},
+}
 
 # ── UI ───────────────────────────────────────────────────────────
 
@@ -140,15 +149,12 @@ if st.button("Classify", type="primary", disabled=not product_desc.strip()):
         st.error("Classification failed — no results returned.")
     else:
         # Summary bar
-        best = results[0]
         total_api = sum(r.api_calls for r in results)
-        total_cost = sum(r.estimated_cost_usd for r in results)
 
         st.divider()
-        m1, m2, m3 = st.columns(3)
+        m1, m2 = st.columns(2)
         m1.metric("API calls", total_api)
-        m2.metric("Cost", f"${total_cost:.4f}")
-        m3.metric("Time", f"{elapsed:.1f}s")
+        m2.metric("Time", f"{elapsed:.1f}s")
 
         # Results
         st.divider()
@@ -157,7 +163,7 @@ if st.button("Classify", type="primary", disabled=not product_desc.strip()):
                 continue
 
             final_conf = result.path[-1].chosen.confidence
-            icon = CONF_ICON.get(final_conf, "⚪")
+            icon = CONF_DISPLAY.get(final_conf, {}).get("icon", "⚪")
             rank = "Best match" if i == 0 else f"Alternative #{i + 1}"
 
             st.subheader(f"{icon} {rank}: `{result.final_code}`")
@@ -166,8 +172,8 @@ if st.button("Classify", type="primary", disabled=not product_desc.strip()):
             # Path through the tariff (expandable)
             with st.expander("Classification path", expanded=(i == 0)):
                 for step in result.path:
-                    s_icon = CONF_ICON.get(step.chosen.confidence, "⚪")
-                    s_conf = CONF_LABEL.get(step.chosen.confidence, "?")
+                    s_icon = CONF_DISPLAY.get(step.chosen.confidence, {}).get("icon", "⚪")
+                    s_conf = CONF_DISPLAY.get(step.chosen.confidence, {}).get("label", "?")
                     st.markdown(
                         f"{s_icon} **{step.level_name}**: `{step.chosen.code}` — "
                         f"{step.chosen.description}"
@@ -180,7 +186,6 @@ if st.button("Classify", type="primary", disabled=not product_desc.strip()):
 
             st.caption(
                 f"API calls: {result.api_calls}  |  "
-                f"Cost: ${result.estimated_cost_usd:.4f}  |  "
                 f"Valid: {'Yes' if result.is_valid else 'No'}"
             )
             if i < len(results) - 1:

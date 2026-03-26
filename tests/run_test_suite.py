@@ -156,12 +156,18 @@ TEST_PRODUCTS = [
 
 
 def run_tests(only_from: int | None = None) -> None:
-    """Run tests and append results to JSONL.
+    """Run test products through the classifier and append results to JSONL.
+
+    Each test classifies a product using classify_product_top3, compares
+    the result's chapter and HS4 against expected values, and writes a
+    full traceability record (prompts, responses, path, confidence) to
+    tests/test_results.jsonl. Supports --from=N to resume from a specific test.
 
     Args:
         only_from: If set, run only products with index >= only_from (1-based).
     """
-    G = pickle.load(open(GRAPH_PATH, "rb"))
+    with open(GRAPH_PATH, "rb") as f:
+        G = pickle.load(f)
     products = TEST_PRODUCTS
     if only_from is not None:
         products = TEST_PRODUCTS[only_from - 1:]
@@ -257,7 +263,6 @@ def run_tests(only_from: int | None = None) -> None:
 
         row = {
             "test_number": i,
-            "product_name": desc,
             "product_description": desc,
             "final_code": result.final_code,
             "taric_description": result.final_description,

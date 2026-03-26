@@ -253,35 +253,37 @@ def _build_base_graph(xml_path: Path) -> nx.DiGraph:
 
 
 def _enrich_declarable(G: nx.DiGraph, xml_path: Path) -> None:
-    """Mark nodes as declarable (import/export) from DeclarableGoodsNomenclature.xml."""
+    """Mark nodes as declarable (import/export) from DeclarableGoodsNomenclature.xml.
+
+    Codes may be 8-digit (export/CN) or 10-digit (import/Taric). Tries exact
+    match first, then pads to 10 digits and resolves the significant part.
+    """
     import_count = 0
     export_count = 0
 
     for item in parse_declarable(xml_path):
-        # The code in DeclarableGoodsNomenclature is 8 or 10 digits without padding
-        # We must match against our graph (significant part)
         code = item.code
 
-        # Try exact match
+        # Resolve to graph node: try exact match, then padded
+        node_id = None
         if code in G:
-            if item.code_type == "I":
-                G.nodes[code]["declarable_import"] = True
-                import_count += 1
-            elif item.code_type == "E":
-                G.nodes[code]["declarable_export"] = True
-                export_count += 1
+            node_id = code
         else:
-            # Pad to 10 digits and search
             padded = code.ljust(10, "0")
             hier_pos = determine_hier_pos(padded)
             sig = significant_code(padded, hier_pos)
             if sig in G:
-                if item.code_type == "I":
-                    G.nodes[sig]["declarable_import"] = True
-                    import_count += 1
-                elif item.code_type == "E":
-                    G.nodes[sig]["declarable_export"] = True
-                    export_count += 1
+                node_id = sig
+
+        if node_id is None:
+            continue
+
+        if item.code_type == "I":
+            G.nodes[node_id]["declarable_import"] = True
+            import_count += 1
+        elif item.code_type == "E":
+            G.nodes[node_id]["declarable_export"] = True
+            export_count += 1
 
     log.info("declarability_added", import_codes=import_count, export_codes=export_count)
 
@@ -290,7 +292,12 @@ def _enrich_declarable(G: nx.DiGraph, xml_path: Path) -> None:
 
 
 def _enrich_measures(G: nx.DiGraph, xml_path: Path) -> None:
-    """Add duty rates, CBAM and antidumping flags from Measure.xml."""
+    """Add duty rates, CBAM, antidumping, and EUDR flags from Measure.xml.
+
+    Processes 783,000+ measure elements but only extracts types defined in
+    MEASURE_TYPES_TO_EXTRACT (103, 112, 551/552/554, 775, 776/777).
+    Third-country duty (103) with geo "1011" (all countries) is preferred.
+    """
     duty_count = 0
     cbam_count = 0
     antidump_count = 0
@@ -365,7 +372,11 @@ def _enrich_measures(G: nx.DiGraph, xml_path: Path) -> None:
 
 
 def _enrich_footnotes(G: nx.DiGraph, xml_path: Path) -> None:
-    """Copy footnote texts to graph nodes that have footnote associations."""
+    """Copy footnote texts (SV/EN) from the parsed lookup to graph nodes.
+
+    Only nodes that have footnote_ids associations (set during base graph build)
+    receive footnote text. The footnote lookup (~4,570 items) fits in memory.
+    """
     footnotes = parse_footnotes(xml_path)
     enriched = 0
 
@@ -455,9 +466,10 @@ def build_graph_from_xml() -> nx.DiGraph:
 
 
 def build_hs_graph() -> nx.DiGraph:
-    """Build graph from pyhscodes (fallback if XML is missing).
+    """Build a simplified 3-level graph from pyhscodes (fallback if XML is missing).
 
-    Same implementation as before — only 3 levels below section.
+    Only covers sections → chapters → HS4 → HS6. Does not include CN8/Taric10
+    or duty/CBAM data. Used when the full Tullverket XML files are not available.
     """
     import pyhscodes
 
@@ -507,7 +519,7 @@ def build_hs_graph() -> nx.DiGraph:
 
 
 def print_statistics(G: nx.DiGraph) -> None:
-    """Print detailed statistics about the graph."""
+    """Print detailed statistics: node counts per level, declarability, measures, and descriptions."""
     print(f"\n{'='*60}")
     print("GRAPH STATISTICS — Tariff tree structure")
     print(f"{'='*60}")

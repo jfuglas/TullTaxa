@@ -52,6 +52,7 @@ def get_code_info(G: nx.DiGraph, code: str) -> dict | None:
         return None
 
     data = G.nodes[code]
+    predecessors = list(G.predecessors(code))
     return {
         "code": code,
         "description_sv": data.get("description_sv", ""),
@@ -66,7 +67,7 @@ def get_code_info(G: nx.DiGraph, code: str) -> dict | None:
         "declarable_import": data.get("declarable_import", False),
         "declarable_export": data.get("declarable_export", False),
         "footnotes_sv": data.get("footnotes_sv"),
-        "parent": list(G.predecessors(code))[0] if list(G.predecessors(code)) else None,
+        "parent": predecessors[0] if predecessors else None,
         "children": sorted(list(G.successors(code))),
     }
 

@@ -1,4 +1,8 @@
-"""Centralized configuration for the tariff classifier."""
+"""Centralized configuration for the tariff classifier.
+
+All tunable constants (model, paths, measure types, hierarchy mappings)
+and shared helpers live here so every module imports from one place.
+"""
 
 from pathlib import Path
 
@@ -66,3 +70,34 @@ LEVEL_NAMES = {
     5: "CN code (8-digit)",
     6: "Taric code (10-digit)",
 }
+
+# ── Hierarchy navigation ────────────────────────────────────────
+# Maps code length → parent code length (walk up the tree)
+PARENT_LENGTHS = {10: 8, 8: 6, 6: 4, 4: 2}
+
+# ── Confidence sorting ──────────────────────────────────────────
+# Lower value = higher confidence (used for sorting results)
+CONFIDENCE_ORDER = {"high": 0, "medium": 1, "low": 2}
+
+
+# ── Shared helpers ──────────────────────────────────────────────
+
+
+def get_node_description(node_data: dict) -> str:
+    """Return the best available description from a graph node's attributes.
+
+    Tries full_description first (includes group heading prefix),
+    then Swedish text, then English, falling back to empty string.
+
+    Args:
+        node_data: Dictionary of graph node attributes.
+
+    Returns:
+        The best available description string.
+    """
+    return (
+        node_data.get("full_description")
+        or node_data.get("description_sv")
+        or node_data.get("description_en")
+        or ""
+    )
