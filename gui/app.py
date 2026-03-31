@@ -1,5 +1,10 @@
 """Streamlit GUI for the TullTaxa AI tariff classifier.
 
+Layout: Two-column design
+  - LEFT column:  Best match result (primary output)
+  - RIGHT column: Product input, trade details, classify button,
+                  alternative results
+
 Run: streamlit run gui/app.py
 """
 
@@ -28,7 +33,7 @@ from src.config import GRAPH_PATH
 st.set_page_config(
     page_title="TullTaxa AI — Tariff Classifier",
     page_icon="📦",
-    layout="centered",
+    layout="wide",
 )
 
 # ── Cache the graph so it loads only once ────────────────────────
@@ -36,12 +41,7 @@ st.set_page_config(
 
 @st.cache_resource
 def load_graph():
-    """Load the tariff graph from pickle, cached across Streamlit reruns.
-
-    The @st.cache_resource decorator ensures the graph (~9 MB pickle)
-    is loaded only once and shared across all sessions. Calls st.stop()
-    if the pickle file is missing.
-    """
+    """Load the tariff graph from pickle, cached across Streamlit reruns."""
     path = Path(GRAPH_PATH)
     if not path.exists():
         st.error(f"Graph not found: {path}. Run `python -m src.build_graph` first.")
@@ -105,7 +105,6 @@ CURRENCIES = [
 ]
 
 # ── Confidence display helpers ───────────────────────────────────
-# Maps confidence level → icon and label for the UI
 
 CONF_DISPLAY = {
     "high":   {"icon": "🟢", "label": "High"},
@@ -113,35 +112,115 @@ CONF_DISPLAY = {
     "low":    {"icon": "🔴", "label": "Low"},
 }
 
-# ── UI ───────────────────────────────────────────────────────────
 
-st.title("📦 TullTaxa AI — Tariff Classifier")
-st.caption(f"Graph: {G.number_of_nodes():,} nodes  |  Top-3 classification")
+# ── Helper: render one classification result ─────────────────────
 
-# Product description input
-product_desc = st.text_area(
-    "Product description",
-    height=120,
-    max_chars=2000,
-    placeholder="Enter a product description in any language...",
-)
+def _render_result(result, rank_label, expanded_path=False, show_top3_bti=False):
+    """Render a single classification result with path and BTI evidence.
 
-# Trade details (placeholders — not used in classification yet)
-with st.expander("Trade details (not yet used in classification)", expanded=False):
-    col1, col2 = st.columns(2)
-    with col1:
-        export_country = st.selectbox("Export country", COUNTRIES, index=COUNTRIES.index("EU"))
-    with col2:
-        import_country = st.selectbox("Import country", COUNTRIES, index=0)
+    Args:
+        result: ClassificationResult object.
+        rank_label: Display label (e.g. "Best match", "Alternative #2").
+        expanded_path: Whether the classification path is expanded by default.
+        show_top3_bti: Whether to show the section-level BTI evidence.
+    """
+    if not result.path:
+        return
 
-    col3, col4 = st.columns([2, 1])
-    with col3:
-        product_value = st.number_input("Product value", min_value=0.0, value=0.0, step=100.0)
-    with col4:
-        currency = st.selectbox("Currency", CURRENCIES, index=0)
+    final_conf = result.path[-1].chosen.confidence
+    icon = CONF_DISPLAY.get(final_conf, {}).get("icon", "⚪")
 
-# Classify button
-if st.button("Classify", type="primary", disabled=not product_desc.strip()):
+    st.subheader(f"{icon} {rank_label}: `{result.final_code}`")
+    st.write(f"**{result.final_description}**")
+
+    # Path through the tariff (expandable)
+    with st.expander("Classification path", expanded=expanded_path):
+        for step in result.path:
+            s_icon = CONF_DISPLAY.get(step.chosen.confidence, {}).get("icon", "⚪")
+            s_conf = CONF_DISPLAY.get(step.chosen.confidence, {}).get("label", "?")
+            st.markdown(
+                f"{s_icon} **{step.level_name}**: `{step.chosen.code}` — "
+                f"{step.chosen.description}"
+            )
+            st.caption(
+                f"Reasoning: {step.chosen.reasoning}  \n"
+                f"Confidence: {s_conf}"
+                + (f"  |  Alternative: {step.chosen.alternative}" if step.chosen.alternative else "")
+            )
+            # Show BTI evidence if RAG was used at this step
+            if step.bti_matches:
+                with st.expander(f"Supporting BTI evidence ({len(step.bti_matches)} matches)", expanded=False):
+                    for bti in step.bti_matches:
+                        score_pct = int(bti.get("score", 0) * 100)
+                        product = (bti.get("product_text") or "")[:150].replace("\n", " ")
+                        st.caption(
+                            f"**{bti['bti_reference']}** — Code `{bti['full_code']}` ({score_pct}% match)  \n"
+                            f"{product}"
+                        )
+
+    # Show top-3 BTI evidence (section-level RAG)
+    if show_top3_bti and result.bti_matches_top3:
+        with st.expander(f"BTI evidence used for section selection ({len(result.bti_matches_top3)} matches)", expanded=False):
+            for bti in result.bti_matches_top3:
+                score_pct = int(bti.get("score", 0) * 100)
+                product = (bti.get("product_text") or "")[:150].replace("\n", " ")
+                st.caption(
+                    f"**{bti['bti_reference']}** — Code `{bti['full_code']}` ({score_pct}% match)  \n"
+                    f"{product}"
+                )
+
+    st.caption(
+        f"API calls: {result.api_calls}  |  "
+        f"Valid: {'Yes' if result.is_valid else 'No'}"
+    )
+
+
+# ── UI Layout ───────────────────────────────────────────────────
+
+st.title("TullTaxa AI — Tariff Classifier")
+
+# Two main columns: LEFT = input, RIGHT = results
+col_left, col_right = st.columns([2, 3], gap="large")
+
+# ── LEFT COLUMN: Input ───────────────────────────────────────────
+
+with col_left:
+    st.markdown("#### Product input")
+    st.caption(f"Graph: {G.number_of_nodes():,} nodes  |  Top-3 classification")
+
+    # Product description input
+    product_desc = st.text_area(
+        "Product description",
+        height=150,
+        max_chars=2000,
+        placeholder="Enter a product description in any language...",
+    )
+
+    # Trade details (placeholders — not used in classification yet)
+    with st.expander("Trade details (not yet used)", expanded=False):
+        td1, td2 = st.columns(2)
+        with td1:
+            export_country = st.selectbox("Export country", COUNTRIES, index=COUNTRIES.index("EU"))
+        with td2:
+            import_country = st.selectbox("Import country", COUNTRIES, index=0)
+
+        td3, td4 = st.columns([2, 1])
+        with td3:
+            product_value = st.number_input("Product value", min_value=0.0, value=0.0, step=100.0)
+        with td4:
+            currency = st.selectbox("Currency", CURRENCIES, index=0)
+
+    # Classify button
+    classify_pressed = st.button(
+        "Classify", type="primary", disabled=not product_desc.strip(), use_container_width=True
+    )
+
+# ── Classification logic (runs on button press) ─────────────────
+
+results = None
+elapsed = 0.0
+
+if classify_pressed:
     with st.spinner("Classifying... (this takes 30-60 seconds)"):
         start = time.time()
         try:
@@ -160,69 +239,35 @@ if st.button("Classify", type="primary", disabled=not product_desc.strip()):
             st.stop()
         elapsed = time.time() - start
 
+# ── Display results ──────────────────────────────────────────────
+
+if results is not None:
     if not results:
         st.error("Classification failed — no results returned.")
     else:
-        # Summary bar
         total_api = sum(r.api_calls for r in results)
 
-        st.divider()
-        m1, m2 = st.columns(2)
-        m1.metric("API calls", total_api)
-        m2.metric("Time", f"{elapsed:.1f}s")
+        # ── RIGHT COLUMN: Best match ─────────────────────────────
+        with col_right:
+            # Summary metrics
+            m1, m2 = st.columns(2)
+            m1.metric("API calls", total_api)
+            m2.metric("Time", f"{elapsed:.1f}s")
 
-        # Results
-        st.divider()
-        for i, result in enumerate(results):
-            if not result.path:
-                continue
+            st.divider()
 
-            final_conf = result.path[-1].chosen.confidence
-            icon = CONF_DISPLAY.get(final_conf, {}).get("icon", "⚪")
-            rank = "Best match" if i == 0 else f"Alternative #{i + 1}"
+            # Best match (first result, expanded path)
+            _render_result(results[0], "Best match", expanded_path=True, show_top3_bti=True)
 
-            st.subheader(f"{icon} {rank}: `{result.final_code}`")
-            st.write(f"**{result.final_description}**")
-
-            # Path through the tariff (expandable)
-            with st.expander("Classification path", expanded=(i == 0)):
-                for step in result.path:
-                    s_icon = CONF_DISPLAY.get(step.chosen.confidence, {}).get("icon", "⚪")
-                    s_conf = CONF_DISPLAY.get(step.chosen.confidence, {}).get("label", "?")
-                    st.markdown(
-                        f"{s_icon} **{step.level_name}**: `{step.chosen.code}` — "
-                        f"{step.chosen.description}"
-                    )
-                    st.caption(
-                        f"Reasoning: {step.chosen.reasoning}  \n"
-                        f"Confidence: {s_conf}"
-                        + (f"  |  Alternative: {step.chosen.alternative}" if step.chosen.alternative else "")
-                    )
-                    # Show BTI evidence if RAG was used at this step
-                    if step.bti_matches:
-                        with st.expander(f"Supporting BTI evidence ({len(step.bti_matches)} matches)", expanded=False):
-                            for bti in step.bti_matches:
-                                score_pct = int(bti.get("score", 0) * 100)
-                                product = (bti.get("product_text") or "")[:150].replace("\n", " ")
-                                st.caption(
-                                    f"**{bti['bti_reference']}** — Code `{bti['full_code']}` ({score_pct}% match)  \n"
-                                    f"{product}"
-                                )
-
-            # Show top-3 BTI evidence (section-level RAG)
-            if i == 0 and result.bti_matches_top3:
-                with st.expander(f"BTI evidence used for section selection ({len(result.bti_matches_top3)} matches)", expanded=False):
-                    for bti in result.bti_matches_top3:
-                        score_pct = int(bti.get("score", 0) * 100)
-                        product = (bti.get("product_text") or "")[:150].replace("\n", " ")
-                        st.caption(
-                            f"**{bti['bti_reference']}** — Code `{bti['full_code']}` ({score_pct}% match)  \n"
-                            f"{product}"
-                        )
-
-            st.caption(
-                f"API calls: {result.api_calls}  |  "
-                f"Valid: {'Yes' if result.is_valid else 'No'}"
-            )
-            if i < len(results) - 1:
+        # ── RIGHT COLUMN: Alternatives (below best match) ─────────
+        with col_right:
+            if len(results) > 1:
                 st.divider()
+                st.markdown("#### Alternatives")
+                for i, result in enumerate(results[1:], start=2):
+                    _render_result(result, f"Alternative #{i}", expanded_path=False)
+                    if i < len(results):
+                        st.divider()
+elif classify_pressed:
+    # Button was pressed but results is None (shouldn't happen, but safety)
+    st.error("Classification failed — no results returned.")
