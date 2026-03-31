@@ -1,8 +1,32 @@
 """RAG module: Voyage AI embeddings + MongoDB Atlas vector search.
 
-Generates embeddings for new product descriptions using the same model
-(voyage-3-large) used to embed the EBTI decisions, then searches for
-similar BTI decisions to use as classification context.
+This module provides Retrieval-Augmented Generation (RAG) capabilities
+for the TullTaxa classifier. It connects two external services:
+
+1. **Voyage AI** (voyage-3-large model, 1024 dimensions):
+   Generates vector embeddings for product descriptions. The same model
+   was used to pre-embed all 116,683 EBTI (Binding Tariff Information)
+   decisions stored in MongoDB, ensuring compatible vector spaces.
+
+2. **MongoDB Atlas** (vector search index on `ebti_decisions` collection):
+   Performs cosine-similarity search over the pre-embedded EBTI decisions
+   to find historically classified products similar to the new query.
+
+The found BTI decisions are formatted as context and injected into the
+LLM prompts, giving Claude real-world precedent for classification.
+
+**Asymmetric search**: Queries use `input_type="query"` while stored
+documents were embedded with `input_type="document"` — this is how
+Voyage AI's asymmetric embedding model is designed to work, and it
+improves retrieval quality for short queries against longer documents.
+
+**Graceful degradation**: If either Voyage AI or MongoDB is unavailable,
+all functions return safe defaults (None or empty list) and log a
+warning. The classifier continues without RAG context.
+
+Environment variables required (loaded from .env):
+  - VOYAGE_API_KEY: Voyage AI API key for embedding generation
+  - MONGO_URI: MongoDB Atlas connection string (SRV format)
 """
 
 import os
@@ -11,22 +35,44 @@ import structlog
 
 log = structlog.get_logger()
 
-# Lazy-initialized singletons
+# ── Lazy-initialized singletons ─────────────────────────────────
+# Both clients are created once on first use and reused for all
+# subsequent calls within the same process. This avoids reconnecting
+# on every classification step. The mongo_logger.py module also
+# imports _get_mongo_collection() to reuse the same MongoDB connection.
 _voyage_client = None
 _mongo_client = None
 
+# ── Constants ───────────────────────────────────────────────────
+# Voyage AI model — must match the model used when generating the
+# embeddings stored in MongoDB (scripts/generate_embeddings.py).
 VOYAGE_MODEL = "voyage-3-large"
+
+# MongoDB database and collection names
 MONGO_DB = "tulltaxa"
 EBTI_COLLECTION = "ebti_decisions"
 
+# RAG search parameters:
+# - MIN_SCORE: Minimum cosine similarity (0-1) to include a match.
+#   Below 0.75, matches tend to be too vague to be useful.
+# - MAX_CONTEXT_CHARS: Maximum characters for the BTI context block
+#   injected into the prompt. Keeps token usage reasonable.
+# - TOP_K_SECTIONS: Number of BTI matches at section level (broader
+#   search, no chapter filter — helps pick the right section).
+# - TOP_K_LEVEL: Number of BTI matches at HS4+ tree levels (narrower
+#   search, filtered by chapter — helps pick the right subheading).
 RAG_MIN_SCORE = 0.75
 RAG_MAX_CONTEXT_CHARS = 1500
-RAG_TOP_K_SECTIONS = 5  # broader search for top-3 section selection
-RAG_TOP_K_LEVEL = 3     # narrower search at tree levels
+RAG_TOP_K_SECTIONS = 5
+RAG_TOP_K_LEVEL = 3
 
 
 def _get_voyage_client():
-    """Return a cached Voyage AI client."""
+    """Return a cached Voyage AI client, creating it on first call.
+
+    Returns None if VOYAGE_API_KEY is not set, which disables all RAG
+    functionality (the caller checks for None and skips embedding).
+    """
     global _voyage_client
     if _voyage_client is None:
         import voyageai
@@ -39,7 +85,12 @@ def _get_voyage_client():
 
 
 def _get_mongo_collection(collection_name: str = EBTI_COLLECTION):
-    """Return a cached MongoDB collection."""
+    """Return a cached MongoDB collection handle, connecting on first call.
+
+    The MONGO_URI is read lazily from the environment (not at import time)
+    so that load_dotenv() in gui/app.py has time to run before we need it.
+    Raises RuntimeError if MONGO_URI is not configured.
+    """
     global _mongo_client
     if _mongo_client is None:
         mongo_uri = os.getenv("MONGO_URI", "")
@@ -54,16 +105,26 @@ def _get_mongo_collection(collection_name: str = EBTI_COLLECTION):
 def generate_embedding(text: str) -> list[float] | None:
     """Generate a 1024-dim embedding for a product description.
 
-    Uses input_type="query" (asymmetric search — EBTI docs were
-    embedded with input_type="document").
+    Uses input_type="query" for asymmetric search (the EBTI documents
+    in MongoDB were embedded with input_type="document").
 
-    Returns None if Voyage AI is unavailable.
+    Args:
+        text: Product description to embed.
+
+    Returns:
+        1024-dimensional float vector, or None if Voyage AI is
+        unavailable or the API returns an unexpected response.
     """
     try:
         vo = _get_voyage_client()
         if vo is None:
             return None
         result = vo.embed([text], model=VOYAGE_MODEL, input_type="query")
+        # Validate response: Voyage AI should return exactly one embedding
+        # for our single input text. Guard against empty/malformed responses.
+        if not result.embeddings:
+            log.warning("embedding_empty_response")
+            return None
         return result.embeddings[0]
     except Exception as e:
         log.warning("embedding_failed", error=str(e))
@@ -78,19 +139,34 @@ def search_ebti(
 ) -> list[dict]:
     """Vector search for similar EBTI decisions in MongoDB Atlas.
 
+    Uses the Atlas $vectorSearch aggregation stage with a pre-built
+    vector index ("vector_index") on the product_text_embedding field.
+
+    The search pipeline:
+      1. $vectorSearch — cosine similarity against 116K EBTI embeddings,
+         optionally pre-filtered by chapter code (requires the chapter
+         field to be indexed as a filter in the Atlas vector index).
+      2. $project — select only the fields we need (drops the 1024-dim
+         embedding vector to save memory/bandwidth).
+      3. $match — post-filter by minimum similarity score.
+
     Args:
-        embedding: 1024-dim query vector.
-        limit: Max results to return.
-        min_score: Minimum cosine similarity score (0-1).
-        chapter_filter: If set, restrict to this 2-digit chapter code.
+        embedding: 1024-dim query vector (from generate_embedding).
+        limit: Max results to return (default 5 for sections, 3 for levels).
+        min_score: Minimum cosine similarity (0-1). Default 0.75.
+        chapter_filter: If set, restrict search to this 2-digit HS chapter.
+            Requires the Atlas vector index to have "chapter" as a filter field.
 
     Returns:
-        List of dicts with bti_reference, full_code, product_text, score.
-        Empty list on failure.
+        List of dicts with keys: bti_reference, full_code, product_text, score.
+        Empty list on any failure (logged as warning).
     """
     try:
         collection = _get_mongo_collection()
 
+        # Build the $vectorSearch stage. The "filter" key is part of the
+        # MongoDB Atlas $vectorSearch API — it pre-filters documents before
+        # the vector comparison, which is more efficient than post-filtering.
         vector_search = {
             "$vectorSearch": {
                 "index": "vector_index",
@@ -101,11 +177,15 @@ def search_ebti(
             }
         }
 
+        # Add chapter pre-filter if specified (e.g. "73" for iron/steel).
+        # This narrows the search to BTI decisions within the same chapter,
+        # giving more relevant matches at the HS heading level and below.
         if chapter_filter:
             vector_search["$vectorSearch"]["filter"] = {"chapter": chapter_filter}
 
         pipeline = [
             vector_search,
+            # Project only needed fields (exclude the large embedding vector)
             {
                 "$project": {
                     "bti_reference": 1,
@@ -115,6 +195,7 @@ def search_ebti(
                     "_id": 0,
                 }
             },
+            # Post-filter: drop matches below the minimum similarity threshold
             {"$match": {"score": {"$gte": min_score}}},
         ]
 
@@ -133,9 +214,26 @@ def search_ebti(
 
 
 def format_bti_context(matches: list[dict], max_chars: int = RAG_MAX_CONTEXT_CHARS) -> str:
-    """Format BTI matches into a concise context block for the LLM prompt.
+    """Format BTI matches into a context block for injection into the LLM prompt.
 
-    Returns empty string if no matches (prompt remains unchanged).
+    The formatted block looks like:
+        Reference BTI decisions (similar products with confirmed classification):
+          [BTI GB123456789] Code 7318155198: Stainless steel screws... (85% match)
+          [BTI SE987654321] Code 7318121099: Hexagon bolts of steel... (82% match)
+
+        Use these as supporting evidence, but classify based on the product's own characteristics.
+
+    The "classify based on own characteristics" instruction prevents Claude from
+    blindly copying the BTI code — it should still apply GIR rules.
+
+    Args:
+        matches: List of BTI match dicts from search_ebti().
+        max_chars: Maximum total characters for the context block.
+            Prevents excessive token usage on large match sets.
+
+    Returns:
+        Formatted string to inject into the prompt, or empty string
+        if no matches (leaves the prompt unchanged from non-RAG behavior).
     """
     if not matches:
         return ""

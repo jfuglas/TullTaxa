@@ -5,4 +5,4 @@ pydantic>=2.0
 structlog>=24.0
 python-dotenv>=1.0
 pymongo[srv]>=4.6
-voyageai>=0.3
+voyageai>=0.3,<1.0
