@@ -198,6 +198,27 @@ if st.button("Classify", type="primary", disabled=not product_desc.strip()):
                         f"Confidence: {s_conf}"
                         + (f"  |  Alternative: {step.chosen.alternative}" if step.chosen.alternative else "")
                     )
+                    # Show BTI evidence if RAG was used at this step
+                    if step.bti_matches:
+                        with st.expander(f"Supporting BTI evidence ({len(step.bti_matches)} matches)", expanded=False):
+                            for bti in step.bti_matches:
+                                score_pct = int(bti.get("score", 0) * 100)
+                                product = (bti.get("product_text") or "")[:150].replace("\n", " ")
+                                st.caption(
+                                    f"**{bti['bti_reference']}** — Code `{bti['full_code']}` ({score_pct}% match)  \n"
+                                    f"{product}"
+                                )
+
+            # Show top-3 BTI evidence (section-level RAG)
+            if i == 0 and result.bti_matches_top3:
+                with st.expander(f"BTI evidence used for section selection ({len(result.bti_matches_top3)} matches)", expanded=False):
+                    for bti in result.bti_matches_top3:
+                        score_pct = int(bti.get("score", 0) * 100)
+                        product = (bti.get("product_text") or "")[:150].replace("\n", " ")
+                        st.caption(
+                            f"**{bti['bti_reference']}** — Code `{bti['full_code']}` ({score_pct}% match)  \n"
+                            f"{product}"
+                        )
 
             st.caption(
                 f"API calls: {result.api_calls}  |  "

@@ -38,6 +38,8 @@ from src.prompts import (
     build_context_info,
     format_options,
 )
+from src.rag import generate_embedding, search_ebti, format_bti_context, RAG_TOP_K_SECTIONS, RAG_TOP_K_LEVEL, VOYAGE_MODEL
+from src.mongo_logger import MongoSessionLogger
 
 log = structlog.get_logger()
 
@@ -142,7 +144,8 @@ def ask_llm_to_choose(
     children: list[str],
     level_name: str,
     parent_code: str = "ROOT",
-) -> tuple[ClassificationChoice | None, str, str]:
+    bti_context: str = "",
+) -> tuple[ClassificationChoice | None, str, str, int, int, float]:
     """Ask Claude to choose among child nodes at a given level.
 
     Args:
@@ -152,9 +155,10 @@ def ask_llm_to_choose(
         children: List of child codes to choose from.
         level_name: Name of the hierarchy level (e.g. "Section").
         parent_code: Parent's code (for context information).
+        bti_context: Formatted BTI context from RAG (empty string if none).
 
     Returns:
-        Tuple of (chosen classification, prompt_sent, raw_response_from_claude).
+        Tuple of (chosen classification, prompt_sent, raw_response, input_tokens, output_tokens, latency_s).
     """
     options_text = format_options(G, children)
     context_info = build_context_info(G, parent_code)
@@ -163,11 +167,15 @@ def ask_llm_to_choose(
         product_description=product_description,
         level_name=level_name,
         context_info=context_info,
+        bti_context=bti_context,
         options=options_text,
     )
 
     retries_left = MAX_RETRIES
     response_text = ""
+    total_input = 0
+    total_output = 0
+    total_latency = 0.0
 
     while True:
         start = time.time()
@@ -183,6 +191,9 @@ def ask_llm_to_choose(
         response_text = response.content[0].text
         input_tokens = response.usage.input_tokens
         output_tokens = response.usage.output_tokens
+        total_input += input_tokens
+        total_output += output_tokens
+        total_latency += elapsed
 
         log.info(
             "llm_call",
@@ -213,7 +224,7 @@ def ask_llm_to_choose(
                 )
                 continue
             log.error("parse_failed", response=response_text[:200])
-            return None, user_prompt, response_text
+            return None, user_prompt, response_text, total_input, total_output, total_latency
 
         # Validate that chosen code exists among alternatives
         if choice.code not in children:
@@ -228,11 +239,11 @@ def ask_llm_to_choose(
             log.error(
                 "invalid_code", selected=choice.code, available=children[:5]
             )
-            return None, user_prompt, response_text
+            return None, user_prompt, response_text, total_input, total_output, total_latency
 
         # Fill in description from the graph
         choice.description = get_node_description(G.nodes[choice.code])
-        return choice, user_prompt, response_text
+        return choice, user_prompt, response_text, total_input, total_output, total_latency
 
 
 # ── Main logic ───────────────────────────────────────────────────
@@ -264,15 +275,33 @@ def classify_product_top3(
     """
     client = _get_client()
 
+    # Initialize session logger
+    session_logger = MongoSessionLogger(product_description, ANTHROPIC_MODEL, TEMPERATURE)
+
+    # Step 0: Generate embedding for RAG (reused across all searches)
+    emb_start = time.time()
+    embedding = generate_embedding(product_description)
+    emb_latency = time.time() - emb_start
+    session_logger.set_embedding(embedding, emb_latency, VOYAGE_MODEL)
+
     # Step 1: Ask Claude to select top-3 sections
     sections = list(G.successors("ROOT"))
     options_text = format_options(G, sections)
 
+    # RAG: search EBTI for similar products (no chapter filter at section level)
+    bti_matches_top3 = []
+    bti_context_top3 = ""
+    if embedding:
+        bti_matches_top3 = search_ebti(embedding, limit=RAG_TOP_K_SECTIONS)
+        bti_context_top3 = format_bti_context(bti_matches_top3)
+
     top3_prompt = TOP3_PROMPT.format(
         product_description=product_description,
+        bti_context=bti_context_top3,
         options=options_text,
     )
 
+    top3_start = time.time()
     response = client.messages.create(
         model=ANTHROPIC_MODEL,
         max_tokens=MAX_TOKENS,
@@ -280,15 +309,17 @@ def classify_product_top3(
         system=SYSTEM_PROMPT,
         messages=[{"role": "user", "content": top3_prompt}],
     )
+    top3_latency = time.time() - top3_start
 
     response_text = response.content[0].text
-    log.info("top3_sections")
+    log.info("top3_sections", rag_matches=len(bti_matches_top3))
     _log_llm_call(
         "top3_selection",
         input_tokens=response.usage.input_tokens,
         output_tokens=response.usage.output_tokens,
         prompt=top3_prompt,
         response=response_text,
+        rag_matches=len(bti_matches_top3),
     )
 
     # Parse top-3 sections
@@ -299,19 +330,34 @@ def classify_product_top3(
             top_sections.append(code)
     top_sections = top_sections[:3]
 
+    # Log top-3 selection to MongoDB
+    session_logger.log_top3_selection(
+        prompt=top3_prompt,
+        response=response_text,
+        parsed_sections=top_sections,
+        input_tokens=response.usage.input_tokens,
+        output_tokens=response.usage.output_tokens,
+        latency_s=top3_latency,
+        bti_matches=bti_matches_top3,
+    )
+
     if not top_sections:
         log.error("no_sections_parsed", response=response_text[:200])
+        session_logger.finalize_session([])
         return []
 
     # Step 2: Run full traversal for each section
     results: list[ClassificationResult] = []
     for section_code in top_sections:
         log.info("traversing_top3", section=section_code)
-        result = _classify_from_node(client, G, product_description, section_code)
+        result = _classify_from_node(
+            client, G, product_description, section_code, embedding, session_logger
+        )
         if result:
             # Store top-3 selection prompt and response on each result
             result.top3_selection_prompt = top3_prompt
             result.top3_selection_response = response_text
+            result.bti_matches_top3 = bti_matches_top3
             results.append(result)
 
     # Sort: high > medium > low
@@ -320,6 +366,19 @@ def classify_product_top3(
             r.path[-1].chosen.confidence if r.path else "low", 2
         )
     )
+
+    # Finalize session log
+    summary = [
+        {
+            "rank": i + 1,
+            "final_code": r.final_code,
+            "final_description": r.final_description,
+            "confidence": r.path[-1].chosen.confidence if r.path else "low",
+            "is_valid": r.is_valid,
+        }
+        for i, r in enumerate(results)
+    ]
+    session_logger.finalize_session(summary)
 
     return results
 
@@ -332,15 +391,24 @@ def _classify_from_node(
     G: nx.DiGraph,
     product_description: str,
     start_node: str,
+    embedding: list[float] | None = None,
+    session_logger: MongoSessionLogger | None = None,
 ) -> ClassificationResult | None:
     """Traverse from a pre-selected start node (section) downward through all levels.
 
     Used by the top-3 flow: after Claude selects the 3 most likely sections,
     this function runs a full depth-first traversal from each section to the leaf.
+    If embedding is provided, RAG context is injected at HS4+ levels.
     """
     path: list[ClassificationStep] = []
     current_node = start_node
     api_calls = 0
+    chapter_code = None  # Tracked for RAG chapter filtering
+
+    # Start traversal in session logger
+    traversal_idx = None
+    if session_logger:
+        traversal_idx = session_logger.start_traversal(start_node)
 
     # Add the start node (section) as the first step
     start_data = G.nodes[start_node]
@@ -369,13 +437,48 @@ def _classify_from_node(
 
         level, level_name = _get_level_name(G, children)
 
-        choice, prompt_used, raw_resp = ask_llm_to_choose(
-            client, product_description, G, children, level_name, current_node
+        # RAG: inject BTI context at HS heading (level 3) and deeper
+        bti_context = ""
+        bti_matches = []
+        if embedding and level >= 3 and chapter_code:
+            bti_matches = search_ebti(embedding, limit=RAG_TOP_K_LEVEL, chapter_filter=chapter_code)
+            bti_context = format_bti_context(bti_matches)
+
+        choice, prompt_used, raw_resp, in_tok, out_tok, latency = ask_llm_to_choose(
+            client, product_description, G, children, level_name, current_node,
+            bti_context=bti_context,
         )
         api_calls += 1
 
         if choice is None:
             break
+
+        # Update chapter code after chapter-level choice
+        if level == 2:
+            chapter_code = choice.code
+
+        # Log step to MongoDB
+        if session_logger and traversal_idx is not None:
+            session_logger.log_step(
+                traversal_idx=traversal_idx,
+                level_name=level_name,
+                level_number=level,
+                parent_code=current_node,
+                options_presented=sorted(children),
+                prompt=prompt_used,
+                response=raw_resp,
+                parsed_choice={
+                    "code": choice.code,
+                    "description": choice.description,
+                    "reasoning": choice.reasoning,
+                    "confidence": choice.confidence,
+                    "alternative": choice.alternative,
+                },
+                input_tokens=in_tok,
+                output_tokens=out_tok,
+                latency_s=latency,
+                bti_matches=bti_matches,
+            )
 
         path.append(
             ClassificationStep(
@@ -384,6 +487,7 @@ def _classify_from_node(
                 num_alternatives=len(children),
                 prompt_sent=prompt_used,
                 raw_response=raw_resp,
+                bti_matches=bti_matches,
             )
         )
         current_node = choice.code
@@ -393,6 +497,12 @@ def _classify_from_node(
 
     final_code = path[-1].chosen.code
     final_description = path[-1].chosen.description
+
+    # Finalize traversal in session logger
+    if session_logger and traversal_idx is not None:
+        session_logger.finalize_traversal(
+            traversal_idx, final_code, final_description, final_code in G
+        )
 
     return ClassificationResult(
         product_description=product_description,
