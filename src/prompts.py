@@ -73,7 +73,7 @@ Important:
 - Check whether the goods are EXCLUDED by notes before selecting.
 - Apply GIR in order: rule 1 first, then 2a/2b, then 3a/3b/3c.
 
-{context_info}Available options:
+{context_info}{bti_context}Available options:
 
 {options}
 
@@ -91,7 +91,7 @@ PRODUCT: {product_description}
 Select the 3 most likely sections for this product.
 Rank them with the most likely first.
 
-Available sections:
+{bti_context}Available sections:
 
 {options}
 

@@ -30,6 +30,7 @@ class ClassificationStep(BaseModel):
     num_alternatives: int             # How many options were presented
     prompt_sent: str = ""             # Full user prompt sent to the LLM
     raw_response: str = ""            # Raw text response from the LLM
+    bti_matches: list[dict] = []     # BTI references used as RAG context
 
 
 class ClassificationResult(BaseModel):
@@ -47,3 +48,4 @@ class ClassificationResult(BaseModel):
     api_calls: int                      # Total API calls for this result
     top3_selection_prompt: str = ""     # Prompt used for top-3 section selection
     top3_selection_response: str = ""   # Raw response from top-3 selection
+    bti_matches_top3: list[dict] = []  # BTI matches used in top-3 selection

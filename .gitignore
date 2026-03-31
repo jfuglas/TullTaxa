@@ -37,5 +37,9 @@ lib/
 # LLM call logs
 logs/
 
+# Scripts with credentials
+scripts/upload_ebti_to_mongodb.py
+scripts/generate_embeddings.py
+
 # Claude Code
 .claude/
