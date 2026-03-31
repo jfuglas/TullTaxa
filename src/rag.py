@@ -16,7 +16,6 @@ _voyage_client = None
 _mongo_client = None
 
 VOYAGE_MODEL = "voyage-3-large"
-MONGO_URI = "mongodb+srv://REDACTED:REDACTED@REDACTED.mongodb.net/?appName=Cluster0"
 MONGO_DB = "tulltaxa"
 EBTI_COLLECTION = "ebti_decisions"
 
@@ -43,8 +42,12 @@ def _get_mongo_collection(collection_name: str = EBTI_COLLECTION):
     """Return a cached MongoDB collection."""
     global _mongo_client
     if _mongo_client is None:
+        mongo_uri = os.getenv("MONGO_URI", "")
+        if not mongo_uri:
+            log.warning("mongo_disabled", reason="MONGO_URI not set in .env")
+            raise RuntimeError("MONGO_URI not configured")
         from pymongo import MongoClient
-        _mongo_client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
+        _mongo_client = MongoClient(mongo_uri, serverSelectionTimeoutMS=5000)
     return _mongo_client[MONGO_DB][collection_name]
 
 
