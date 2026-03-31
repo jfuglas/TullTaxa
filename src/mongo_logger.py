@@ -1,10 +1,37 @@
 """Session-scoped MongoDB classification logger.
 
-Accumulates all classification data (prompts, responses, RAG matches,
-tokens, latencies) in memory during a classification session, then
-writes a single document to MongoDB Atlas at the end.
+Logs the complete classification session to MongoDB Atlas as a single
+atomic document. This includes every prompt sent to Claude, every
+response received, token counts, latencies, and RAG matches used.
 
-Collection: tulltaxa.classification_logs
+**Why a single document?** Each classification session produces one
+top-3 selection + up to 3 traversals (each with 5-6 LLM calls). By
+accumulating all data in memory and writing once at the end, we get:
+  - Atomic writes: no partial/orphaned records if something crashes
+  - Simple queries: one document = one classification session
+  - Low write overhead: single insert_one() instead of 15+ writes
+
+**Collection**: tulltaxa.classification_logs
+**Indexes**: session_id (unique), timestamp, results_summary.final_code,
+             product_description (text) — created by scripts/create_log_indexes.py
+
+**Graceful degradation**: If MongoDB is unavailable, finalize_session()
+logs a warning and the classification result is still returned to the
+user. The JSONL log in logs/llm_calls.jsonl serves as a local fallback.
+
+**Document schema** (simplified):
+  {
+    session_id:          UUID string
+    timestamp:           UTC datetime
+    product_description: input text
+    product_embedding:   [float x 1024] (for future analytics)
+    model:               e.g. "claude-opus-4-6"
+    temperature:         e.g. 0.1
+    top3_selection:      { prompt, response, parsed_sections, tokens, bti_matches }
+    traversals:          [ { section_code, steps: [...], final_code } ]
+    results_summary:     [ { rank, final_code, confidence, is_valid } ]
+    totals:              { api_calls, total_time_s, tokens, rag_queries }
+  }
 """
 
 import uuid
@@ -15,29 +42,48 @@ import structlog
 
 log = structlog.get_logger()
 
-# Reuse the MongoDB client from rag.py
+# Reuse the MongoDB connection singleton from rag.py to avoid
+# creating a second connection to the same Atlas cluster.
 from src.rag import _get_mongo_collection, MONGO_DB
 
 LOG_COLLECTION = "classification_logs"
 
 
 class MongoSessionLogger:
-    """Accumulates classification data and writes to MongoDB at session end."""
+    """Accumulates classification data in memory, writes to MongoDB at session end.
+
+    Usage flow (called by classifier.py):
+      1. __init__()           — creates the session document skeleton
+      2. set_embedding()      — stores the Voyage AI embedding + metadata
+      3. log_top3_selection() — logs the initial section selection step
+      4. For each section traversal:
+         a. start_traversal() — returns an index for this traversal
+         b. log_step()        — called once per tree level (chapter, HS4, etc.)
+         c. finalize_traversal() — sets the final code for this traversal
+      5. finalize_session()   — writes the complete document to MongoDB
+    """
 
     def __init__(self, product_description: str, model: str, temperature: float):
+        """Initialize a new session logger.
+
+        Args:
+            product_description: The product text being classified.
+            model: Anthropic model name (e.g. "claude-opus-4-6").
+            temperature: LLM temperature setting (e.g. 0.1).
+        """
         self.session_id = str(uuid.uuid4())
         self.start_time = time.time()
         self.doc = {
             "session_id": self.session_id,
             "timestamp": datetime.now(timezone.utc),
             "product_description": product_description,
-            "product_embedding": None,
+            "product_embedding": None,  # Set by set_embedding()
             "model": model,
             "temperature": temperature,
-            "rag_embedding": None,
-            "top3_selection": None,
-            "traversals": [],
-            "results_summary": [],
+            "rag_embedding": None,      # Voyage AI call metadata
+            "top3_selection": None,     # Set by log_top3_selection()
+            "traversals": [],           # Appended by start_traversal()
+            "results_summary": [],      # Set by finalize_session()
             "totals": {
                 "api_calls": 0,
                 "total_time_s": 0,
@@ -50,7 +96,16 @@ class MongoSessionLogger:
         }
 
     def set_embedding(self, embedding: list[float] | None, latency_s: float, model: str):
-        """Store the product embedding and Voyage AI call metadata."""
+        """Store the product embedding and Voyage AI call metadata.
+
+        The embedding itself is stored for future analytics (e.g. clustering
+        classified products). The latency and model info help track API performance.
+
+        Args:
+            embedding: 1024-dim vector, or None if Voyage AI was unavailable.
+            latency_s: Time taken for the embedding API call.
+            model: Voyage AI model name (e.g. "voyage-3-large").
+        """
         self.doc["product_embedding"] = embedding
         self.doc["rag_embedding"] = {
             "latency_s": round(latency_s, 3),
@@ -70,7 +125,21 @@ class MongoSessionLogger:
         latency_s: float,
         bti_matches: list[dict],
     ):
-        """Log the top-3 section selection step."""
+        """Log the top-3 section selection step (first LLM call).
+
+        This is the initial call where Claude picks the 3 most likely
+        sections from the 21 available. The prompt includes BTI context
+        from RAG (if available) to guide section selection.
+
+        Args:
+            prompt: Full prompt text sent to Claude.
+            response: Raw response text from Claude.
+            parsed_sections: List of section codes parsed from response (e.g. ["XV", "XVI", "XIII"]).
+            input_tokens: Tokens in the prompt.
+            output_tokens: Tokens in the response.
+            latency_s: API call duration in seconds.
+            bti_matches: BTI matches injected as RAG context (may be empty).
+        """
         self.doc["top3_selection"] = {
             "timestamp": datetime.now(timezone.utc),
             "prompt": prompt,
@@ -88,7 +157,18 @@ class MongoSessionLogger:
         self.doc["totals"]["rag_matches_used"] += len(bti_matches)
 
     def start_traversal(self, section_code: str) -> int:
-        """Start a new traversal. Returns the traversal index."""
+        """Start a new section traversal. Returns the traversal index.
+
+        Called once per section (up to 3 times for top-3 flow).
+        The returned index is used to identify this traversal in
+        subsequent log_step() and finalize_traversal() calls.
+
+        Args:
+            section_code: Section being traversed (e.g. "XV").
+
+        Returns:
+            Zero-based index into the traversals array.
+        """
         traversal = {
             "section_code": section_code,
             "steps": [],
@@ -115,7 +195,26 @@ class MongoSessionLogger:
         latency_s: float,
         bti_matches: list[dict],
     ):
-        """Log one tree traversal step."""
+        """Log one tree traversal step (one LLM call at one hierarchy level).
+
+        Called for each level traversed: chapter → HS heading → subheading → CN8 → Taric10.
+        Stores the full prompt, response, parsed choice, and any BTI matches
+        used as RAG context at this level.
+
+        Args:
+            traversal_idx: Index returned by start_traversal().
+            level_name: Human-readable level (e.g. "Chapter (2-digit)").
+            level_number: Numeric level (2=chapter, 3=HS4, 4=HS6, 5=CN8, 6=Taric10).
+            parent_code: Code of the parent node being expanded.
+            options_presented: List of child codes Claude chose from.
+            prompt: Full prompt sent to Claude.
+            response: Raw response from Claude.
+            parsed_choice: Dict with code, description, reasoning, confidence, alternative.
+            input_tokens: Tokens in the prompt.
+            output_tokens: Tokens in the response.
+            latency_s: API call duration in seconds.
+            bti_matches: BTI matches injected as RAG context at this level.
+        """
         step = {
             "level_name": level_name,
             "level_number": level_number,
@@ -142,14 +241,30 @@ class MongoSessionLogger:
     def finalize_traversal(
         self, traversal_idx: int, final_code: str, final_description: str, is_valid: bool
     ):
-        """Complete a traversal with its final result."""
+        """Mark a traversal as complete with its final classification result.
+
+        Args:
+            traversal_idx: Index returned by start_traversal().
+            final_code: The leaf code reached (e.g. "7318155198").
+            final_description: Description of the leaf code.
+            is_valid: Whether the code exists in the tariff graph.
+        """
         t = self.doc["traversals"][traversal_idx]
         t["final_code"] = final_code
         t["final_description"] = final_description
         t["is_valid"] = is_valid
 
     def finalize_session(self, results_summary: list[dict]):
-        """Build totals, write the complete document to MongoDB."""
+        """Write the complete session document to MongoDB.
+
+        This is the only write operation — everything else is in-memory.
+        If MongoDB is unavailable, the error is logged as a warning and
+        the classification result is still returned to the user.
+
+        Args:
+            results_summary: List of dicts with rank, final_code, confidence, is_valid
+                for each of the top-3 results (sorted by confidence).
+        """
         self.doc["totals"]["total_time_s"] = round(time.time() - self.start_time, 2)
         self.doc["results_summary"] = results_summary
 
@@ -162,7 +277,19 @@ class MongoSessionLogger:
 
 
 def _clean_bti_matches(matches: list[dict]) -> list[dict]:
-    """Strip embedding vectors from BTI matches before logging."""
+    """Strip embedding vectors from BTI matches before logging to MongoDB.
+
+    The raw search results from search_ebti() don't include the embedding
+    (it's excluded in the $project stage), but this function also truncates
+    product_text to 200 chars and rounds the score to 4 decimals to keep
+    the logged document compact.
+
+    Args:
+        matches: Raw BTI match dicts from search_ebti().
+
+    Returns:
+        Cleaned list with only bti_reference, full_code, product_text, score.
+    """
     return [
         {
             "bti_reference": m.get("bti_reference", ""),
