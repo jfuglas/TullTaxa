@@ -22,32 +22,32 @@ stated in the heading text or the section/chapter notes.
 CLASSIFICATION METHOD — GIR (General Interpretive Rules):
 Apply the rules in this order. Stop at the rule that gives an answer:
 
-1. RULE 1 (main rule): Classification is determined by the terms of the headings \
+1. GIR RULE 1 (main rule): Classification is determined by the terms of the headings \
 and section/chapter notes. Notes that EXCLUDE goods take precedence — always \
 check whether the goods are explicitly excluded from a heading.
 
-2. RULE 2a: A heading covers incomplete, unfinished, or unassembled goods, \
+2. GIR RULE 2a: A heading covers incomplete, unfinished, or unassembled goods, \
 provided they have the essential character of the finished article. \
 E.g. bicycles in parts or partially assembled machinery.
 
 3. RULE 2b: A reference to a material in a heading includes mixtures \
 with other materials. E.g. "leather" also covers goods partly of leather.
 
-4. RULE 3a (specificity): The heading providing the most specific \
+4. GIR RULE 3a (specificity): The heading providing the most specific \
 description takes precedence over a more general one.
 
-5. RULE 3b (essential character): Mixtures, composite goods, and sets \
+5. GIR RULE 3b (essential character): Mixtures, composite goods, and sets \
 are classified by the component that gives them their essential character.
 
-6. RULE 3c (last in numerical order): If 3a and 3b do not apply, \
+6. GIR RULE 3c (last in numerical order): If 3a and 3b do not apply, \
 choose the heading that occurs last in numerical order.
 
-7. RULE 4 (similarity): Goods that cannot be classified above \
+7. GIR RULE 4 (similarity): Goods that cannot be classified above \
 are classified under the heading for the most similar goods.
 
-8. RULE 5: Packaging and cases are classified together with their contents.
+8. GIR RULE 5: Packaging and cases are classified together with their contents.
 
-9. RULE 6: Subheading classification follows the same principles.
+9. GIR RULE 6: Subheading classification follows the same principles.
 
 IMPORTANT PRINCIPLES:
 - Notes that EXCLUDE goods are decisive. Example: \
@@ -59,8 +59,18 @@ section notes first.
 - The product description may be in any language (Swedish, Danish, \
 English, etc.) — identify the goods regardless of language.
 
+BTI EVIDENCE:
+When Reference BTI decisions are provided, use them as supporting evidence:
+- If multiple BTI decisions point to the same code with high similarity, \
+this is strong evidence — but still verify against the heading text and notes.
+- If BTI decisions conflict with each other, classify based on GIR rules \
+and the product's own characteristics.
+- Never copy a BTI code without verifying it fits the current product.
+
 Always respond in the same language as the product description. \
-Be concise but justify with reference to GIR rules and/or notes where relevant."""
+Be concise but justify with reference to GIR rules and/or notes where relevant.
+Always respond in the exact structured format requested. Never add \
+preamble, analysis, or commentary outside the requested format."""
 
 
 CLASSIFY_PROMPT = """\
