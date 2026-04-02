@@ -86,8 +86,8 @@ CONFIDENCE_ORDER = {"high": 0, "medium": 1, "low": 2}
 def get_node_description(node_data: dict) -> str:
     """Return the best available description from a graph node's attributes.
 
-    Tries full_description first (includes group heading prefix),
-    then Swedish text, then English, falling back to empty string.
+    Prefers the official EU Combined Nomenclature English text,
+    falling back to Swedish if English is missing.
 
     Args:
         node_data: Dictionary of graph node attributes.
@@ -96,8 +96,7 @@ def get_node_description(node_data: dict) -> str:
         The best available description string.
     """
     return (
-        node_data.get("full_description")
-        or node_data.get("description_sv")
-        or node_data.get("description_en")
+        node_data.get("description_en")        # Official EU CN English text
+        or node_data.get("description_sv")     # Swedish fallback
         or ""
     )

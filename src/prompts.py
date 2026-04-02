@@ -182,12 +182,12 @@ def build_context_info(G, parent_code: str) -> str:
     parts = []
 
     # Parent description as context
-    desc = node_data.get("full_description") or node_data.get("description_sv", "")
+    desc = get_node_description(node_data)
     if desc:
         parts.append(f"Classifying within: {parent_code} — {desc}")
 
     # Footnotes that may be relevant (max 2, truncated to 150 chars)
-    footnotes = node_data.get("footnotes_sv")
+    footnotes = node_data.get("footnotes_en") or node_data.get("footnotes_sv")
     if footnotes:
         # Normalize to list of (label, text) tuples regardless of storage format
         fn_items: list[tuple[str, str]] = []
