@@ -49,3 +49,49 @@ class ClassificationResult(BaseModel):
     top3_selection_prompt: str = ""     # Prompt used for top-3 section selection
     top3_selection_response: str = ""   # Raw response from top-3 selection
     bti_matches_top3: list[dict] = []  # BTI matches used in top-3 selection
+
+
+# ── PDF extraction models ──────────────────────────────────────
+
+
+class ExtractedProduct(BaseModel):
+    """A single product extracted from a PDF document (invoice, packing list).
+
+    All fields except `description` are optional — not every invoice
+    includes quantity, price, or origin information. The `selected` flag
+    controls whether this product is included in batch classification.
+    """
+
+    description: str                    # Product description text (required)
+    quantity: float | None = None       # Quantity
+    unit: str | None = None             # Unit of measure (kg, pcs, m, etc.)
+    unit_price: float | None = None     # Price per unit
+    currency: str | None = None         # ISO currency code (EUR, USD, etc.)
+    total_value: float | None = None    # Line total value
+    origin_country: str | None = None   # Country of origin
+    selected: bool = True               # Whether user selected for classification
+
+
+class DocumentMetadata(BaseModel):
+    """Metadata about the uploaded PDF and the extraction API call."""
+
+    filename: str
+    page_count: int | None = None
+    file_size_bytes: int
+    extraction_model: str               # e.g. "claude-sonnet-4-6"
+    extraction_time_s: float
+    input_tokens: int = 0
+    output_tokens: int = 0
+
+
+class ExtractionResult(BaseModel):
+    """Complete result of PDF product extraction.
+
+    On success: `products` is populated, `error` is None.
+    On failure: `products` is empty, `error` describes what went wrong.
+    """
+
+    products: list[ExtractedProduct]
+    metadata: DocumentMetadata
+    raw_response: str = ""              # Raw LLM response for debugging
+    error: str | None = None            # Error message if extraction failed
