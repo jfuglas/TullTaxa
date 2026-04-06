@@ -37,7 +37,7 @@ class ClassificationResult(BaseModel):
     """Complete classification result with the full path through the tariff tree.
 
     The top3_selection_prompt/response fields are only populated when using
-    the top-3 flow (classify_product_top3), not the single-path flow.
+    the top-2 flow (classify_product_top3), not the single-path flow.
     """
 
     product_description: str            # Original input text

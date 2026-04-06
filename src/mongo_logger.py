@@ -5,7 +5,7 @@ atomic document. This includes every prompt sent to Claude, every
 response received, token counts, latencies, and RAG matches used.
 
 **Why a single document?** Each classification session produces one
-top-3 selection + up to 3 traversals (each with 5-6 LLM calls). By
+top-2 selection + up to 2 traversals (each with 5-6 LLM calls). By
 accumulating all data in memory and writing once at the end, we get:
   - Atomic writes: no partial/orphaned records if something crashes
   - Simple queries: one document = one classification session
@@ -149,9 +149,9 @@ class MongoSessionLogger:
         latency_s: float,
         bti_matches: list[dict],
     ):
-        """Log the top-3 section selection step (first LLM call).
+        """Log the top-2 section selection step (first LLM call).
 
-        This is the initial call where Claude picks the 3 most likely
+        This is the initial call where Claude picks the 2 most likely
         sections from the 21 available. The prompt includes BTI context
         from RAG (if available) to guide section selection.
 
@@ -183,7 +183,7 @@ class MongoSessionLogger:
     def start_traversal(self, section_code: str) -> int:
         """Start a new section traversal. Returns the traversal index.
 
-        Called once per section (up to 3 times for top-3 flow).
+        Called once per section (up to 2 times for top-2 flow).
         The returned index is used to identify this traversal in
         subsequent log_step() and finalize_traversal() calls.
 
@@ -287,7 +287,7 @@ class MongoSessionLogger:
 
         Args:
             results_summary: List of dicts with rank, final_code, confidence, is_valid
-                for each of the top-3 results (sorted by confidence).
+                for each of the top-2 results (sorted by confidence).
         """
         self.doc["totals"]["total_time_s"] = round(time.time() - self.start_time, 2)
         self.doc["results_summary"] = results_summary
