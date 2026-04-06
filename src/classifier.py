@@ -6,8 +6,8 @@ it uses Claude to navigate the HS/CN/Taric tariff tree from root to leaf:
   ROOT (0) → Section (1) → Chapter (2) → HS heading (3)
     → Subheading (4) → CN 8-digit (5) → Taric 10-digit (6)
 
-**Top-3 flow** (classify_product_top3):
-  1. Ask Claude to pick the 3 most likely sections (out of 21)
+**Top-2 flow** (classify_product_top3):
+  1. Ask Claude to pick the 2 most likely sections (out of 21)
   2. Run a full depth-first traversal from each section to the leaf
   3. Sort results by confidence (high > medium > low)
 
@@ -322,14 +322,14 @@ def classify_product_top3(
     product_description: str,
     extraction_context: dict | None = None,
 ) -> list[ClassificationResult]:
-    """Classify a product and return up to 3 ranked suggestions.
+    """Classify a product and return up to 2 ranked suggestions.
 
     This is the main entry point called by the GUI and CLI.
 
     **Flow**:
       1. Generate a vector embedding of the product (Voyage AI)
       2. Search EBTI for similar BTI decisions (MongoDB vector search)
-      3. Ask Claude to pick the top-3 most likely sections (with BTI context)
+      3. Ask Claude to pick the top-2 most likely sections (with BTI context)
       4. For each section, run a full depth-first traversal to the leaf code
       5. Sort results by confidence and return
 
@@ -352,7 +352,7 @@ def classify_product_top3(
             None for single-product mode (default).
 
     Returns:
-        List of up to 3 ClassificationResult objects, sorted by confidence
+        List of up to 2 ClassificationResult objects, sorted by confidence
         (highest first). Each contains the complete traversal path with
         reasoning at every step.
     """
@@ -375,7 +375,7 @@ def classify_product_top3(
     emb_latency = time.time() - emb_start
     session_logger.set_embedding(embedding, emb_latency, VOYAGE_MODEL)
 
-    # Step 1: Ask Claude to select the top-3 sections (out of 21)
+    # Step 1: Ask Claude to select the top-2 sections (out of 21)
     sections = list(G.successors("ROOT"))
     options_text = format_options(G, sections)
 
@@ -415,18 +415,18 @@ def classify_product_top3(
         rag_matches=len(bti_matches_top3),
     )
 
-    # Parse top-3 sections from Claude's response
-    # Expected format: "1: XV - metals\n2: XVI - machinery\n3: XX - misc"
-    # The regex anchors to start-of-line and restricts to digits 1-3
+    # Parse top-2 sections from Claude's response
+    # Expected format: "1: XV - metals\n2: XVI - machinery"
+    # The regex anchors to start-of-line and restricts to digits 1-2
     # to avoid false matches from codes or descriptions containing "N:"
     top_sections = []
-    for match in re.finditer(r"^[123]:\s*(\S+)", response_text, re.MULTILINE):
+    for match in re.finditer(r"^[12]:\s*(\S+)", response_text, re.MULTILINE):
         code = match.group(1)
         if code in sections:
             top_sections.append(code)
-    top_sections = top_sections[:3]
+    top_sections = top_sections[:2]
 
-    # Log top-3 selection to MongoDB
+    # Log top-2 selection to MongoDB
     session_logger.log_top3_selection(
         prompt=top3_prompt,
         response=response_text,
@@ -450,7 +450,7 @@ def classify_product_top3(
             client, G, product_description, section_code, embedding, session_logger
         )
         if result:
-            # Attach the top-3 selection data to each result for traceability
+            # Attach the top-2 selection data to each result for traceability
             result.top3_selection_prompt = top3_prompt
             result.top3_selection_response = response_text
             result.bti_matches_top3 = bti_matches_top3
@@ -492,7 +492,7 @@ def _classify_from_node(
 ) -> ClassificationResult | None:
     """Traverse from a section node downward through all hierarchy levels to a leaf.
 
-    Called once per section in the top-3 flow. At each level, asks Claude
+    Called once per section in the top-2 flow. At each level, asks Claude
     to pick the best child code, then descends into that code's children.
 
     **RAG at tree levels**: At HS heading (level 3) and deeper, if we have
@@ -528,7 +528,7 @@ def _classify_from_node(
 
     # Add the start node (section) as the first step in the path.
     # This step wasn't chosen by ask_llm_to_choose — it was selected
-    # by the top-3 section selection, so we mark it accordingly.
+    # by the top-2 section selection, so we mark it accordingly.
     start_data = G.nodes[start_node]
     start_desc = get_node_description(start_data)
     start_level = start_data.get("level", 1)
@@ -539,11 +539,11 @@ def _classify_from_node(
             chosen=ClassificationChoice(
                 code=start_node,
                 description=start_desc,
-                reasoning="Selected as top-3 candidate",
+                reasoning="Selected as top-2 candidate",
                 confidence="medium",
             ),
             num_alternatives=0,
-            prompt_sent="(selected by top-3 selection)",
+            prompt_sent="(selected by top-2 selection)",
             raw_response="(see top3_selection_response)",
         )
     )

@@ -168,7 +168,7 @@ def _render_result(result, rank_label, expanded_path=False, show_top3_bti=False)
                             f"{product}"
                         )
 
-    # Show top-3 BTI evidence (section-level RAG)
+    # Show top-2 BTI evidence (section-level RAG)
     if show_top3_bti and result.bti_matches_top3:
         with st.expander(f"BTI evidence used for section selection ({len(result.bti_matches_top3)} matches)", expanded=False):
             for bti in result.bti_matches_top3:
@@ -218,7 +218,7 @@ with col_left:
         horizontal=True,
     )
 
-    st.caption(f"Graph: {G.number_of_nodes():,} nodes  |  Top-3 classification")
+    st.caption(f"Graph: {G.number_of_nodes():,} nodes  |  Top-2 classification")
 
 # ── Single product mode ─────────────────────────────────────────
 

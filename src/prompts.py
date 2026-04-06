@@ -94,11 +94,12 @@ CONFIDENCE: [high/medium/low]
 ALTERNATIVE: [next best code if uncertain, otherwise "none"]"""
 
 
-# Prompt to select top-3 at the first level (section)
+# Prompt to select top-2 at the first level (section).
+# We ask for 2 candidates: one best match + one alternative.
 TOP3_PROMPT = """\
 PRODUCT: {product_description}
 
-Select the 3 most likely sections for this product.
+Select the 2 most likely sections for this product.
 Rank them with the most likely first.
 
 {bti_context}Available sections:
@@ -107,8 +108,7 @@ Rank them with the most likely first.
 
 Respond EXACTLY in this format (nothing else):
 1: [code] - [brief reasoning]
-2: [code] - [brief reasoning]
-3: [code] - [brief reasoning]"""
+2: [code] - [brief reasoning]"""
 
 
 def format_option_line(code: str, node_data: dict) -> str:

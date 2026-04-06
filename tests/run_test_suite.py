@@ -232,7 +232,7 @@ def run_tests(only_from: int | None = None) -> None:
             alt_codes = ", ".join(r.final_code for r in results[1:])
             print(f"         alt: {alt_codes}")
 
-        # Serialize full traceability for each top-3 candidate
+        # Serialize full traceability for each top-2 candidate
         top3_details = []
         for rank, r in enumerate(results, 1):
             candidate = {
