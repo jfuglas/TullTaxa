@@ -1,0 +1,3 @@
+[server]
+# Limit PDF uploads to 16 MB (matches MongoDB BSON document size limit)
+maxUploadSize = 16

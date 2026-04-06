@@ -95,3 +95,25 @@ class ExtractionResult(BaseModel):
     metadata: DocumentMetadata
     raw_response: str = ""              # Raw LLM response for debugging
     error: str | None = None            # Error message if extraction failed
+
+
+# ── PDF extraction context (for MongoDB logging) ──────────────
+
+
+class ExtractionContext(BaseModel):
+    """PDF extraction context attached to each classification session.
+
+    When a product is classified from a PDF batch, this context links the
+    classification session back to the source PDF extraction. Stored as
+    the ``pdf_extraction`` field in each ``classification_logs`` document.
+
+    For single-product mode (no PDF), this is not created — the field
+    is ``None`` in the MongoDB document.
+    """
+
+    extraction_id: str                  # UUID linking to pdf_extractions collection
+    filename: str                       # Original PDF filename
+    product_index: int                  # 0-based position in the extraction
+    extraction_model: str               # e.g. "claude-sonnet-4-6"
+    extraction_tokens: dict             # {"input": int, "output": int}
+    extraction_latency_s: float         # Extraction API call duration

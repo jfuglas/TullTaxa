@@ -27,11 +27,17 @@ user. The JSONL log in logs/llm_calls.jsonl serves as a local fallback.
     product_embedding:   [float x 1024] (for future analytics)
     model:               e.g. "claude-opus-4-6"
     temperature:         e.g. 0.1
+    pdf_extraction:      { extraction_id, filename, product_index, tokens, ... } or None
     top3_selection:      { prompt, response, parsed_sections, tokens, bti_matches }
     traversals:          [ { section_code, steps: [...], final_code } ]
     results_summary:     [ { rank, final_code, confidence, is_valid } ]
     totals:              { api_calls, total_time_s, tokens, rag_queries }
   }
+
+**PDF storage**: Uploaded PDFs are stored in the ``pdf_extractions`` collection
+as BSON Binary. Each classification session linked to a PDF includes the
+extraction metadata in its ``pdf_extraction`` field, and pushes its session_id
+back to the PDF document's ``classification_session_ids`` array.
 """
 
 import uuid
@@ -47,6 +53,7 @@ log = structlog.get_logger()
 from src.rag import _get_mongo_collection, MONGO_DB
 
 LOG_COLLECTION = "classification_logs"
+PDF_COLLECTION = "pdf_extractions"
 
 
 class MongoSessionLogger:
@@ -63,16 +70,32 @@ class MongoSessionLogger:
       5. finalize_session()   — writes the complete document to MongoDB
     """
 
-    def __init__(self, product_description: str, model: str, temperature: float):
+    def __init__(
+        self,
+        product_description: str,
+        model: str,
+        temperature: float,
+        extraction_context: dict | None = None,
+    ):
         """Initialize a new session logger.
 
         Args:
             product_description: The product text being classified.
             model: Anthropic model name (e.g. "claude-opus-4-6").
             temperature: LLM temperature setting (e.g. 0.1).
+            extraction_context: Optional dict with PDF extraction metadata.
+                When present, links this classification session to a PDF
+                extraction in the ``pdf_extractions`` collection. Keys:
+                extraction_id, filename, product_index, extraction_model,
+                extraction_tokens, extraction_latency_s.
+                None for single-product mode (no PDF).
         """
         self.session_id = str(uuid.uuid4())
         self.start_time = time.time()
+        # Store extraction_id for the back-link update after session write
+        self.extraction_id = (
+            extraction_context.get("extraction_id") if extraction_context else None
+        )
         self.doc = {
             "session_id": self.session_id,
             "timestamp": datetime.now(timezone.utc),
@@ -80,6 +103,7 @@ class MongoSessionLogger:
             "product_embedding": None,  # Set by set_embedding()
             "model": model,
             "temperature": temperature,
+            "pdf_extraction": extraction_context,  # None for single-product mode
             "rag_embedding": None,      # Voyage AI call metadata
             "top3_selection": None,     # Set by log_top3_selection()
             "traversals": [],           # Appended by start_traversal()
@@ -274,6 +298,114 @@ class MongoSessionLogger:
             log.info("session_logged", session_id=self.session_id)
         except Exception as e:
             log.warning("session_log_failed", error=str(e), session_id=self.session_id)
+            return  # Skip back-link if the session itself failed to write
+
+        # Push this session_id back to the pdf_extractions document
+        # so we can query "which classifications came from this PDF?"
+        # Non-critical: if this fails, the forward link (classification →
+        # PDF) still works, and back-links can be rebuilt by querying
+        # classification_logs by extraction_id.
+        if self.extraction_id:
+            self._update_pdf_extraction_backlink()
+
+    def _update_pdf_extraction_backlink(self):
+        """Push this session's ID onto the PDF extraction's back-link array.
+
+        Appends ``self.session_id`` to the ``classification_session_ids``
+        array in the ``pdf_extractions`` document identified by
+        ``self.extraction_id``.  Failure is non-critical and only logged.
+        """
+        try:
+            pdf_col = _get_mongo_collection(PDF_COLLECTION)
+            pdf_col.update_one(
+                {"extraction_id": self.extraction_id},
+                {"$push": {"classification_session_ids": self.session_id}},
+            )
+        except Exception as e:
+            log.warning(
+                "pdf_backlink_failed",
+                error=str(e),
+                extraction_id=self.extraction_id,
+                session_id=self.session_id,
+            )
+
+
+# ── PDF extraction persistence ─────────────────────────────────
+
+
+def save_pdf_extraction(
+    extraction_id: str,
+    pdf_bytes: bytes,
+    extraction_result,
+) -> None:
+    """Store a PDF and its extraction metadata in MongoDB.
+
+    Creates one document in the ``pdf_extractions`` collection.  The raw
+    PDF is stored as ``bson.Binary`` (no base64 overhead, no GridFS needed
+    — trade invoices are well under MongoDB's 16 MB document limit).
+
+    The ``classification_session_ids`` array starts empty and is populated
+    incrementally by :meth:`MongoSessionLogger._update_pdf_extraction_backlink`
+    as products from this extraction are classified.
+
+    Args:
+        extraction_id: UUID string that will be shared with child
+            ``classification_logs`` documents via ``pdf_extraction.extraction_id``.
+        pdf_bytes: Raw PDF file content.
+        extraction_result: An ``ExtractionResult`` instance from
+            :func:`src.pdf_extractor.extract_products_from_pdf`.
+
+    Raises:
+        No exceptions — failures are logged as warnings and swallowed
+        so that classification can proceed even if storage fails.
+    """
+    # Lazy import to avoid circular dependency:
+    # mongo_logger → pdf_extractor → classifier → mongo_logger
+    from src.pdf_extractor import EXTRACTION_SYSTEM_PROMPT, EXTRACTION_USER_PROMPT
+    from bson import Binary
+
+    meta = extraction_result.metadata
+    doc = {
+        "extraction_id": extraction_id,
+        "timestamp": datetime.now(timezone.utc),
+        "filename": meta.filename,
+        "file_size_bytes": meta.file_size_bytes,
+        "pdf_binary": Binary(pdf_bytes),
+        "extraction": {
+            "model": meta.extraction_model,
+            "temperature": 0.0,
+            "input_tokens": meta.input_tokens,
+            "output_tokens": meta.output_tokens,
+            "latency_s": meta.extraction_time_s,
+            "raw_response": extraction_result.raw_response,
+            "system_prompt": EXTRACTION_SYSTEM_PROMPT,
+            "user_prompt": EXTRACTION_USER_PROMPT,
+            "error": extraction_result.error,
+        },
+        "products_extracted": [
+            p.model_dump() for p in extraction_result.products
+        ],
+        "classification_session_ids": [],
+    }
+
+    try:
+        collection = _get_mongo_collection(PDF_COLLECTION)
+        collection.insert_one(doc)
+        log.info(
+            "pdf_extraction_saved",
+            extraction_id=extraction_id,
+            filename=meta.filename,
+            products=len(extraction_result.products),
+        )
+    except Exception as e:
+        log.warning(
+            "pdf_extraction_save_failed",
+            error=str(e),
+            extraction_id=extraction_id,
+        )
+
+
+# ── Helpers ────────────────────────────────────────────────────
 
 
 def _clean_bti_matches(matches: list[dict]) -> list[dict]:

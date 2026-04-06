@@ -17,6 +17,7 @@ Run: streamlit run gui/app.py
 import sys
 import pickle
 import time
+import uuid
 from pathlib import Path
 
 # Ensure project root is on sys.path so `src.*` imports work
@@ -34,6 +35,7 @@ import streamlit as st
 
 from src.classifier import classify_product_top3
 from src.config import GRAPH_PATH
+from src.mongo_logger import save_pdf_extraction
 from src.pdf_extractor import extract_products_from_pdf
 
 # ── Page config ──────────────────────────────────────────────────
@@ -202,6 +204,8 @@ if "edited_products" not in st.session_state:
     st.session_state.edited_products = None
 if "batch_results" not in st.session_state:
     st.session_state.batch_results = None
+if "extraction_id" not in st.session_state:
+    st.session_state.extraction_id = None
 
 # ── LEFT COLUMN: Mode selector ──────────────────────────────────
 # The mode toggle sits at the top of the left column. Each mode
@@ -311,7 +315,7 @@ elif input_mode == "PDF upload":
         uploaded_file = st.file_uploader(
             "Upload a PDF",
             type=["pdf"],
-            help="Commercial invoice, packing list, or similar trade document (max 20 MB).",
+            help="Commercial invoice, packing list, or similar trade document (max 16 MB).",
         )
 
         extract_pressed = st.button(
@@ -327,18 +331,34 @@ elif input_mode == "PDF upload":
     # (list[dict]) that st.data_editor can modify in place.
 
     if extract_pressed and uploaded_file is not None:
-        with st.spinner("Extracting products from PDF... (10-30 seconds)"):
-            pdf_bytes = uploaded_file.read()
-            result = extract_products_from_pdf(pdf_bytes, uploaded_file.name)
-            st.session_state.extraction_result = result
-            st.session_state.batch_results = None  # Clear stale batch results
-            if result.products:
-                # Convert Pydantic models to plain dicts for data_editor
-                st.session_state.edited_products = [
-                    p.model_dump() for p in result.products
-                ]
-            else:
-                st.session_state.edited_products = None
+        pdf_bytes = uploaded_file.read()
+
+        # Enforce 16 MB limit (MongoDB BSON document size limit)
+        if len(pdf_bytes) > 16 * 1024 * 1024:
+            st.error("PDF exceeds 16 MB limit. Please upload a smaller file.")
+        else:
+            with st.spinner("Extracting products from PDF... (10-30 seconds)"):
+                result = extract_products_from_pdf(pdf_bytes, uploaded_file.name)
+                st.session_state.extraction_result = result
+                st.session_state.batch_results = None  # Clear stale batch results
+
+                # Save PDF and extraction metadata to MongoDB for permanent audit trail.
+                # The extraction_id links this PDF to all classification sessions
+                # that are later created from its extracted products.
+                extraction_id = str(uuid.uuid4())
+                st.session_state.extraction_id = extraction_id
+                try:
+                    save_pdf_extraction(extraction_id, pdf_bytes, result)
+                except Exception:
+                    st.warning("PDF could not be saved to database (classification still works).")
+
+                if result.products:
+                    # Convert Pydantic models to plain dicts for data_editor
+                    st.session_state.edited_products = [
+                        p.model_dump() for p in result.products
+                    ]
+                else:
+                    st.session_state.edited_products = None
 
     # ── Display extraction results ─────────────────────────────
 
@@ -448,9 +468,28 @@ elif input_mode == "PDF upload":
                     label.write(f"**[{idx + 1}/{len(selected)}]** {desc[:80]}...")
                     progress.progress(idx / len(selected))
 
+                    # Build extraction context so the classification session
+                    # links back to the source PDF in MongoDB.
+                    extraction_context = None
+                    if st.session_state.extraction_id and st.session_state.extraction_result:
+                        meta = st.session_state.extraction_result.metadata
+                        extraction_context = {
+                            "extraction_id": st.session_state.extraction_id,
+                            "filename": meta.filename,
+                            "product_index": prod_idx,
+                            "extraction_model": meta.extraction_model,
+                            "extraction_tokens": {
+                                "input": meta.input_tokens,
+                                "output": meta.output_tokens,
+                            },
+                            "extraction_latency_s": meta.extraction_time_s,
+                        }
+
                     start = time.time()
                     try:
-                        results = classify_product_top3(G, desc)
+                        results = classify_product_top3(
+                            G, desc, extraction_context=extraction_context,
+                        )
                         error = None
                     except Exception as e:
                         results = None

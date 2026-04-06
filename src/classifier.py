@@ -318,7 +318,9 @@ def _get_level_name(G: nx.DiGraph, children: list[str]) -> tuple[int, str]:
 
 
 def classify_product_top3(
-    G: nx.DiGraph, product_description: str
+    G: nx.DiGraph,
+    product_description: str,
+    extraction_context: dict | None = None,
 ) -> list[ClassificationResult]:
     """Classify a product and return up to 3 ranked suggestions.
 
@@ -343,6 +345,11 @@ def classify_product_top3(
     Args:
         G: Tariff graph (NetworkX DiGraph, ~29K nodes).
         product_description: Free-text product description in any language.
+        extraction_context: Optional dict with PDF extraction metadata.
+            When provided (batch classification from PDF), each
+            classification_logs document will include this data and
+            link back to the pdf_extractions collection.
+            None for single-product mode (default).
 
     Returns:
         List of up to 3 ClassificationResult objects, sorted by confidence
@@ -352,8 +359,13 @@ def classify_product_top3(
     client = _get_client()
 
     # Initialize MongoDB session logger (accumulates all data in memory,
-    # writes a single document at the end via finalize_session())
-    session_logger = MongoSessionLogger(product_description, ANTHROPIC_MODEL, TEMPERATURE)
+    # writes a single document at the end via finalize_session()).
+    # When called from PDF batch mode, extraction_context links this
+    # session to the source PDF in the pdf_extractions collection.
+    session_logger = MongoSessionLogger(
+        product_description, ANTHROPIC_MODEL, TEMPERATURE,
+        extraction_context=extraction_context,
+    )
 
     # Step 0: Generate embedding for RAG
     # This embedding is reused for all vector searches in the session
