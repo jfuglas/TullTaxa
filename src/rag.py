@@ -36,7 +36,7 @@ import structlog
 log = structlog.get_logger()
 
 # ── Lazy-initialized singletons ─────────────────────────────────
-# Both clients are created once on first use and reused for all
+# Both clients are created once on first use and reused for all.
 # subsequent calls within the same process. This avoids reconnecting
 # on every classification step. The mongo_logger.py module also
 # imports _get_mongo_collection() to reuse the same MongoDB connection.
