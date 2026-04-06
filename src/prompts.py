@@ -65,7 +65,7 @@ When Reference BTI decisions are provided, use them as supporting evidence:
 this is strong evidence — but still verify against the heading text and notes.
 - If BTI decisions conflict with each other, classify based on GIR rules \
 and the product's own characteristics.
-- Never copy a BTI code without verifying it fits the current product.
+- Never copy a BTI code. Always apply the GIR rules to the product description itself, using BTI decisions only as supporting evidence.
 
 Always respond in the same language as the product description. \
 Be concise but justify with reference to GIR rules and/or notes where relevant.
@@ -182,12 +182,12 @@ def build_context_info(G, parent_code: str) -> str:
     parts = []
 
     # Parent description as context
-    desc = get_node_description(node_data)
+    desc = node_data.get("full_description") or node_data.get("description_sv", "")
     if desc:
         parts.append(f"Classifying within: {parent_code} — {desc}")
 
     # Footnotes that may be relevant (max 2, truncated to 150 chars)
-    footnotes = node_data.get("footnotes_en") or node_data.get("footnotes_sv")
+    footnotes = node_data.get("footnotes_sv")
     if footnotes:
         # Normalize to list of (label, text) tuples regardless of storage format
         fn_items: list[tuple[str, str]] = []
