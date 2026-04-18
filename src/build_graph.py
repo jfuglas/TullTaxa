@@ -54,27 +54,27 @@ log = structlog.get_logger()
 # Source: pyhscodes.sections / Tullverket's CN structure.
 
 SECTION_DEFINITIONS: list[dict] = [
-    {"id": "I",     "name": "Levande djur och animalieprodukter",                     "chapters": range(1, 6)},
-    {"id": "II",    "name": "Vegetabiliska produkter",                                "chapters": range(6, 15)},
-    {"id": "III",   "name": "Animaliska och vegetabiliska fetter och oljor",           "chapters": range(15, 16)},
-    {"id": "IV",    "name": "Livsmedelsberedningar; drycker; tobak",                   "chapters": range(16, 25)},
-    {"id": "V",     "name": "Mineraliska produkter",                                   "chapters": range(25, 28)},
-    {"id": "VI",    "name": "Kemiska produkter",                                       "chapters": range(28, 39)},
-    {"id": "VII",   "name": "Plast och plastvaror; gummi och gummivaror",              "chapters": range(39, 41)},
-    {"id": "VIII",  "name": "Hudar, skinn och lädervaror",                             "chapters": range(41, 44)},
-    {"id": "IX",    "name": "Trä och trävaror; kork; flätverk",                        "chapters": range(44, 47)},
-    {"id": "X",     "name": "Pappersmassa; papper och papp",                           "chapters": range(47, 50)},
-    {"id": "XI",    "name": "Textilvaror",                                             "chapters": range(50, 64)},
-    {"id": "XII",   "name": "Skodon; hattar; paraplyer; konstgjorda blommor",          "chapters": range(64, 68)},
-    {"id": "XIII",  "name": "Varor av sten, gips, cement, glas och keramik",           "chapters": range(68, 71)},
-    {"id": "XIV",   "name": "Äkta pärlor, ädelstenar och metaller; bijouterier; mynt", "chapters": range(71, 72)},
-    {"id": "XV",    "name": "Oädla metaller och varor av oädla metaller",              "chapters": range(72, 84)},
-    {"id": "XVI",   "name": "Maskiner och apparater; elektrisk materiel",              "chapters": range(84, 86)},
-    {"id": "XVII",  "name": "Fordon, luftfartyg och fartyg",                           "chapters": range(86, 90)},
-    {"id": "XVIII", "name": "Optiska instrument; ur; musikinstrument",                 "chapters": range(90, 93)},
-    {"id": "XIX",   "name": "Vapen och ammunition",                                   "chapters": range(93, 94)},
-    {"id": "XX",    "name": "Diverse varor",                                           "chapters": range(94, 97)},
-    {"id": "XXI",   "name": "Konstverk, samlarföremål och antikviteter",               "chapters": range(97, 98)},
+    {"id": "I",     "name": "Levande djur och animalieprodukter",                     "name_en": "Live animals; animal products",                                                         "chapters": range(1, 6)},
+    {"id": "II",    "name": "Vegetabiliska produkter",                                "name_en": "Vegetable products",                                                                    "chapters": range(6, 15)},
+    {"id": "III",   "name": "Animaliska och vegetabiliska fetter och oljor",           "name_en": "Animal or vegetable fats and oils",                                                     "chapters": range(15, 16)},
+    {"id": "IV",    "name": "Livsmedelsberedningar; drycker; tobak",                   "name_en": "Prepared foodstuffs; beverages, spirits and vinegar; tobacco",                           "chapters": range(16, 25)},
+    {"id": "V",     "name": "Mineraliska produkter",                                   "name_en": "Mineral products",                                                                      "chapters": range(25, 28)},
+    {"id": "VI",    "name": "Kemiska produkter",                                       "name_en": "Products of the chemical or allied industries",                                          "chapters": range(28, 39)},
+    {"id": "VII",   "name": "Plast och plastvaror; gummi och gummivaror",              "name_en": "Plastics and articles thereof; rubber and articles thereof",                              "chapters": range(39, 41)},
+    {"id": "VIII",  "name": "Hudar, skinn och lädervaror",                             "name_en": "Raw hides and skins, leather, furskins and articles thereof",                            "chapters": range(41, 44)},
+    {"id": "IX",    "name": "Trä och trävaror; kork; flätverk",                        "name_en": "Wood and articles of wood; wood charcoal; cork; manufactures of straw",                  "chapters": range(44, 47)},
+    {"id": "X",     "name": "Pappersmassa; papper och papp",                           "name_en": "Pulp of wood; paper and paperboard and articles thereof",                                "chapters": range(47, 50)},
+    {"id": "XI",    "name": "Textilvaror",                                             "name_en": "Textiles and textile articles",                                                          "chapters": range(50, 64)},
+    {"id": "XII",   "name": "Skodon; hattar; paraplyer; konstgjorda blommor",          "name_en": "Footwear, headgear, umbrellas; prepared feathers; artificial flowers",                   "chapters": range(64, 68)},
+    {"id": "XIII",  "name": "Varor av sten, gips, cement, glas och keramik",           "name_en": "Articles of stone, plaster, cement, ceramics, glass and glassware",                      "chapters": range(68, 71)},
+    {"id": "XIV",   "name": "Äkta pärlor, ädelstenar och metaller; bijouterier; mynt", "name_en": "Natural or cultured pearls, precious stones, precious metals; imitation jewellery; coin", "chapters": range(71, 72)},
+    {"id": "XV",    "name": "Oädla metaller och varor av oädla metaller",              "name_en": "Base metals and articles of base metal",                                                 "chapters": range(72, 84)},
+    {"id": "XVI",   "name": "Maskiner och apparater; elektrisk materiel",              "name_en": "Machinery and mechanical appliances; electrical equipment",                               "chapters": range(84, 86)},
+    {"id": "XVII",  "name": "Fordon, luftfartyg och fartyg",                           "name_en": "Vehicles, aircraft, vessels and associated transport equipment",                          "chapters": range(86, 90)},
+    {"id": "XVIII", "name": "Optiska instrument; ur; musikinstrument",                 "name_en": "Optical, photographic, measuring, medical instruments; clocks; musical instruments",      "chapters": range(90, 93)},
+    {"id": "XIX",   "name": "Vapen och ammunition",                                   "name_en": "Arms and ammunition; parts and accessories thereof",                                     "chapters": range(93, 94)},
+    {"id": "XX",    "name": "Diverse varor",                                           "name_en": "Miscellaneous manufactured articles",                                                    "chapters": range(94, 97)},
+    {"id": "XXI",   "name": "Konstverk, samlarföremål och antikviteter",               "name_en": "Works of art, collectors' pieces and antiques",                                          "chapters": range(97, 98)},
 ]
 
 # Build chapter → section lookup
@@ -115,7 +115,7 @@ def _build_base_graph(xml_path: Path) -> nx.DiGraph:
         G.add_node(
             sec["id"],
             description_sv=sec["name"],
-            description_en=sec["name"],  # Only SV for now
+            description_en=sec["name_en"],
             level=1,
         )
         G.add_edge("ROOT", sec["id"])
@@ -476,12 +476,13 @@ def build_hs_graph() -> nx.DiGraph:
     G = nx.DiGraph()
     G.add_node("ROOT", description_sv="Alla varor", description_en="All goods", level=0)
 
-    # Sections
+    # Sections — use our definitions for English names, fall back to pyhscodes
+    _sec_en = {s["id"]: s["name_en"] for s in SECTION_DEFINITIONS}
     for section in pyhscodes.sections:
         G.add_node(
             section.section,
             description_sv=section.name,
-            description_en=section.name,
+            description_en=_sec_en.get(section.section, section.name),
             display_name=section.display_name,
             level=1,
         )
