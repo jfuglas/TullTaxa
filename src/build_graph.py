@@ -54,27 +54,27 @@ log = structlog.get_logger()
 # Source: pyhscodes.sections / Tullverket's CN structure.
 
 SECTION_DEFINITIONS: list[dict] = [
-    {"id": "I",     "name": "Levande djur och animalieprodukter",                     "name_en": "Live animals; animal products",                                                         "chapters": range(1, 6)},
-    {"id": "II",    "name": "Vegetabiliska produkter",                                "name_en": "Vegetable products",                                                                    "chapters": range(6, 15)},
-    {"id": "III",   "name": "Animaliska och vegetabiliska fetter och oljor",           "name_en": "Animal or vegetable fats and oils",                                                     "chapters": range(15, 16)},
-    {"id": "IV",    "name": "Livsmedelsberedningar; drycker; tobak",                   "name_en": "Prepared foodstuffs; beverages, spirits and vinegar; tobacco",                           "chapters": range(16, 25)},
-    {"id": "V",     "name": "Mineraliska produkter",                                   "name_en": "Mineral products",                                                                      "chapters": range(25, 28)},
-    {"id": "VI",    "name": "Kemiska produkter",                                       "name_en": "Products of the chemical or allied industries",                                          "chapters": range(28, 39)},
-    {"id": "VII",   "name": "Plast och plastvaror; gummi och gummivaror",              "name_en": "Plastics and articles thereof; rubber and articles thereof",                              "chapters": range(39, 41)},
-    {"id": "VIII",  "name": "Hudar, skinn och lädervaror",                             "name_en": "Raw hides and skins, leather, furskins and articles thereof",                            "chapters": range(41, 44)},
-    {"id": "IX",    "name": "Trä och trävaror; kork; flätverk",                        "name_en": "Wood and articles of wood; wood charcoal; cork; manufactures of straw",                  "chapters": range(44, 47)},
-    {"id": "X",     "name": "Pappersmassa; papper och papp",                           "name_en": "Pulp of wood; paper and paperboard and articles thereof",                                "chapters": range(47, 50)},
-    {"id": "XI",    "name": "Textilvaror",                                             "name_en": "Textiles and textile articles",                                                          "chapters": range(50, 64)},
-    {"id": "XII",   "name": "Skodon; hattar; paraplyer; konstgjorda blommor",          "name_en": "Footwear, headgear, umbrellas; prepared feathers; artificial flowers",                   "chapters": range(64, 68)},
-    {"id": "XIII",  "name": "Varor av sten, gips, cement, glas och keramik",           "name_en": "Articles of stone, plaster, cement, ceramics, glass and glassware",                      "chapters": range(68, 71)},
-    {"id": "XIV",   "name": "Äkta pärlor, ädelstenar och metaller; bijouterier; mynt", "name_en": "Natural or cultured pearls, precious stones, precious metals; imitation jewellery; coin", "chapters": range(71, 72)},
-    {"id": "XV",    "name": "Oädla metaller och varor av oädla metaller",              "name_en": "Base metals and articles of base metal",                                                 "chapters": range(72, 84)},
-    {"id": "XVI",   "name": "Maskiner och apparater; elektrisk materiel",              "name_en": "Machinery and mechanical appliances; electrical equipment",                               "chapters": range(84, 86)},
-    {"id": "XVII",  "name": "Fordon, luftfartyg och fartyg",                           "name_en": "Vehicles, aircraft, vessels and associated transport equipment",                          "chapters": range(86, 90)},
-    {"id": "XVIII", "name": "Optiska instrument; ur; musikinstrument",                 "name_en": "Optical, photographic, measuring, medical instruments; clocks; musical instruments",      "chapters": range(90, 93)},
-    {"id": "XIX",   "name": "Vapen och ammunition",                                   "name_en": "Arms and ammunition; parts and accessories thereof",                                     "chapters": range(93, 94)},
-    {"id": "XX",    "name": "Diverse varor",                                           "name_en": "Miscellaneous manufactured articles",                                                    "chapters": range(94, 97)},
-    {"id": "XXI",   "name": "Konstverk, samlarföremål och antikviteter",               "name_en": "Works of art, collectors' pieces and antiques",                                          "chapters": range(97, 98)},
+    {"id": "I",     "name": "Live animals; animal products",                                                         "name_sv": "Levande djur och animalieprodukter",                     "chapters": range(1, 6)},
+    {"id": "II",    "name": "Vegetable products",                                                                    "name_sv": "Vegetabiliska produkter",                                "chapters": range(6, 15)},
+    {"id": "III",   "name": "Animal or vegetable fats and oils",                                                     "name_sv": "Animaliska och vegetabiliska fetter och oljor",           "chapters": range(15, 16)},
+    {"id": "IV",    "name": "Prepared foodstuffs; beverages, spirits and vinegar; tobacco",                           "name_sv": "Livsmedelsberedningar; drycker; tobak",                   "chapters": range(16, 25)},
+    {"id": "V",     "name": "Mineral products",                                                                      "name_sv": "Mineraliska produkter",                                   "chapters": range(25, 28)},
+    {"id": "VI",    "name": "Products of the chemical or allied industries",                                          "name_sv": "Kemiska produkter",                                       "chapters": range(28, 39)},
+    {"id": "VII",   "name": "Plastics and articles thereof; rubber and articles thereof",                              "name_sv": "Plast och plastvaror; gummi och gummivaror",              "chapters": range(39, 41)},
+    {"id": "VIII",  "name": "Raw hides and skins, leather, furskins and articles thereof",                            "name_sv": "Hudar, skinn och lädervaror",                             "chapters": range(41, 44)},
+    {"id": "IX",    "name": "Wood and articles of wood; wood charcoal; cork; manufactures of straw",                  "name_sv": "Trä och trävaror; kork; flätverk",                        "chapters": range(44, 47)},
+    {"id": "X",     "name": "Pulp of wood; paper and paperboard and articles thereof",                                "name_sv": "Pappersmassa; papper och papp",                           "chapters": range(47, 50)},
+    {"id": "XI",    "name": "Textiles and textile articles",                                                          "name_sv": "Textilvaror",                                             "chapters": range(50, 64)},
+    {"id": "XII",   "name": "Footwear, headgear, umbrellas; prepared feathers; artificial flowers",                   "name_sv": "Skodon; hattar; paraplyer; konstgjorda blommor",          "chapters": range(64, 68)},
+    {"id": "XIII",  "name": "Articles of stone, plaster, cement, ceramics, glass and glassware",                      "name_sv": "Varor av sten, gips, cement, glas och keramik",           "chapters": range(68, 71)},
+    {"id": "XIV",   "name": "Natural or cultured pearls, precious stones, precious metals; imitation jewellery; coin", "name_sv": "Äkta pärlor, ädelstenar och metaller; bijouterier; mynt", "chapters": range(71, 72)},
+    {"id": "XV",    "name": "Base metals and articles of base metal",                                                 "name_sv": "Oädla metaller och varor av oädla metaller",              "chapters": range(72, 84)},
+    {"id": "XVI",   "name": "Machinery and mechanical appliances; electrical equipment",                               "name_sv": "Maskiner och apparater; elektrisk materiel",              "chapters": range(84, 86)},
+    {"id": "XVII",  "name": "Vehicles, aircraft, vessels and associated transport equipment",                          "name_sv": "Fordon, luftfartyg och fartyg",                           "chapters": range(86, 90)},
+    {"id": "XVIII", "name": "Optical, photographic, measuring, medical instruments; clocks; musical instruments",      "name_sv": "Optiska instrument; ur; musikinstrument",                 "chapters": range(90, 93)},
+    {"id": "XIX",   "name": "Arms and ammunition; parts and accessories thereof",                                     "name_sv": "Vapen och ammunition",                                   "chapters": range(93, 94)},
+    {"id": "XX",    "name": "Miscellaneous manufactured articles",                                                    "name_sv": "Diverse varor",                                           "chapters": range(94, 97)},
+    {"id": "XXI",   "name": "Works of art, collectors' pieces and antiques",                                          "name_sv": "Konstverk, samlarföremål och antikviteter",               "chapters": range(97, 98)},
 ]
 
 # Build chapter → section lookup
@@ -114,8 +114,8 @@ def _build_base_graph(xml_path: Path) -> nx.DiGraph:
     for sec in SECTION_DEFINITIONS:
         G.add_node(
             sec["id"],
-            description_sv=sec["name"],
-            description_en=sec["name_en"],
+            description_sv=sec["name_sv"],
+            description_en=sec["name"],
             level=1,
         )
         G.add_edge("ROOT", sec["id"])
@@ -129,18 +129,20 @@ def _build_base_graph(xml_path: Path) -> nx.DiGraph:
     # We must stream twice (or collect all) — collect in memory
     # (~34 MB XML yields ~34,000 items, ~100 MB in memory = OK)
     suffix_80_items: list[GoodsNomenclatureItem] = []
-    group_texts: dict[str, str] = {}  # code10 → heading text (SV)
+    group_texts: dict[str, str] = {}     # code10 → heading text (SV)
     group_texts_en: dict[str, str] = {}  # code10 → heading text (EN)
+    best_suffix: dict[str, str] = {}     # code10 → lowest suffix seen (to prefer "10" over "20"/"30")
 
     for item in parse_goods_nomenclature(xml_path):
         if item.suffix == "80":
             suffix_80_items.append(item)
         else:
             # Suffix 10/20/30 = group heading — save as context
-            # If multiple suffixes (10, 20, 30) exist for the same code, prioritize 10
-            if item.code not in group_texts or item.suffix < group_texts.get(item.code, "99"):
+            # If multiple suffixes exist for the same code, keep the lowest (prefer 10 over 20/30)
+            if item.code not in best_suffix or item.suffix < best_suffix[item.code]:
                 group_texts[item.code] = item.description_sv
                 group_texts_en[item.code] = item.description_en
+                best_suffix[item.code] = item.suffix
 
     log.info(
         "items_collected",
@@ -165,10 +167,12 @@ def _build_base_graph(xml_path: Path) -> nx.DiGraph:
         # Build full_description: "Horses: Purebred breeding animals"
         grp_sv = group_texts.get(item.code, "")
         grp_en = group_texts_en.get(item.code, "")
-        if grp_sv and item.description_sv:
+        if grp_en and item.description_en:
+            full_desc = f"{grp_en}: {item.description_en}"
+        elif grp_sv and item.description_sv:
             full_desc = f"{grp_sv}: {item.description_sv}"
         else:
-            full_desc = item.description_sv or item.description_en
+            full_desc = item.description_en or item.description_sv
 
         G.add_node(
             sig,
@@ -326,7 +330,6 @@ def _enrich_measures(G: nx.DiGraph, xml_path: Path) -> None:
                 duty_count += 1
 
         elif mt == MEASURE_TYPE_AUTONOMOUS_SUSPENSION:
-            G.nodes[sig]["autonomous_suspension"] = True
             suspension_count += 1
 
         elif mt == MEASURE_TYPE_CBAM:
@@ -476,12 +479,13 @@ def build_hs_graph() -> nx.DiGraph:
     G = nx.DiGraph()
     G.add_node("ROOT", description_sv="Alla varor", description_en="All goods", level=0)
 
-    # Sections — use our definitions for English names, fall back to pyhscodes
-    _sec_en = {s["id"]: s["name_en"] for s in SECTION_DEFINITIONS}
+    # Sections — use our definitions for bilingual names, fall back to pyhscodes
+    _sec_en = {s["id"]: s["name"]    for s in SECTION_DEFINITIONS}
+    _sec_sv = {s["id"]: s["name_sv"] for s in SECTION_DEFINITIONS}
     for section in pyhscodes.sections:
         G.add_node(
             section.section,
-            description_sv=section.name,
+            description_sv=_sec_sv.get(section.section, section.name),
             description_en=_sec_en.get(section.section, section.name),
             display_name=section.display_name,
             level=1,
@@ -503,8 +507,8 @@ def build_hs_graph() -> nx.DiGraph:
             description_en=code.description,
             level=graph_level,
             section=code.section,
-            CBAM=code.CBAM,
-            EUDR=code.EUDR,
+            cbam=bool(code.CBAM),
+            eudr=bool(code.EUDR),
         )
 
         if code.is_chapter:

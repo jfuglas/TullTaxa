@@ -96,7 +96,8 @@ def get_node_description(node_data: dict) -> str:
         The best available description string.
     """
     return (
-        node_data.get("description_en")        # Official EU CN English text
+        node_data.get("full_description")      # Heading + leaf, e.g. "Horses: Purebred breeding animals"
+        or node_data.get("description_en")     # Official EU CN English text
         or node_data.get("description_sv")     # Swedish fallback
         or ""
     )

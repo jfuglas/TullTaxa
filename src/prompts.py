@@ -114,8 +114,8 @@ Respond EXACTLY in this format (nothing else):
 def format_option_line(code: str, node_data: dict) -> str:
     """Format a single option line for the LLM prompt.
 
-    Uses full_description (heading + description) if available,
-    otherwise description_sv, lastly description_en.
+    Uses full_description (e.g. "Horses: Purebred breeding animals") if available,
+    otherwise description_en, lastly description_sv.
 
     Includes duty rate and flags (CBAM/antidumping) if available.
 
@@ -182,12 +182,12 @@ def build_context_info(G, parent_code: str) -> str:
     parts = []
 
     # Parent description as context
-    desc = node_data.get("full_description") or node_data.get("description_sv", "")
+    desc = node_data.get("full_description") or node_data.get("description_en", "")
     if desc:
         parts.append(f"Classifying within: {parent_code} — {desc}")
 
     # Footnotes that may be relevant (max 2, truncated to 150 chars)
-    footnotes = node_data.get("footnotes_sv")
+    footnotes = node_data.get("footnotes_en") or node_data.get("footnotes_sv")
     if footnotes:
         # Normalize to list of (label, text) tuples regardless of storage format
         fn_items: list[tuple[str, str]] = []
