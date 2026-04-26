@@ -100,7 +100,7 @@ end-to-end but skips the corresponding feature with a logged warning.
 
 ## Optional: enable RAG over BTI decisions
 
-Out of the box the classifier runs against Claude alone. To get the
+Out of the box the classifier runs against the LLM alone. To get the
 RAG-grounded behaviour described above (every prompt augmented with
 real precedent decisions from the EU's Binding Tariff Information
 database), you need to provision two external services and load
@@ -166,7 +166,7 @@ reads `bti_reference`, `full_code`, `product_text` and `score`.
 ### 4. Verify
 
 After loading, the next classification call should log
-`rag_search matches=N top_score=…` for each Claude call. If you see
+`rag_search matches=N top_score=…` for each LLM call. If you see
 `rag_disabled` or `mongo_disabled` warnings, the env vars are not
 being read. If you see `rag_search matches=0` for everything,
 double-check the vector-search index name and the
