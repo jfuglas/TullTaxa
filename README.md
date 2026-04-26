@@ -8,20 +8,20 @@ AI-powered customs tariff classification for EU imports and exports.
 
 TullTaxa AI assigns the correct HS / CN / Taric commodity code to a product
 description by traversing the official EU Combined Nomenclature
-(7 hierarchy levels, ~29,000 nodes) with Claude as the decision-making
+(7 hierarchy levels, ~29,000 nodes) with LLM as the decision-making
 engine, grounded by ~116,000 historical Binding Tariff Information (BTI)
 decisions retrieved via vector search.
 
 ## Features
 
-- **Hierarchical Top-2 classification** — Claude picks the two most likely
+- **Hierarchical Top-2 classification** — LLM picks the two most likely
   HS sections for a product, then walks each branch down to the 10-digit
   Taric code, returning both paths so users can compare alternatives.
 - **RAG over EBTI decisions** — Voyage AI embeddings + MongoDB Atlas
   vector search retrieve real precedent decisions and inject them as
   prompt context.
 - **PDF invoice extraction** — Upload a commercial invoice or packing
-  list; Claude Sonnet extracts product line items into an editable table
+  list; LLM  extracts product line items into an editable table
   for batch classification.
 - **Structured logging** — Every prompt, response, and confidence level
   is written to local JSONL and (optionally) to MongoDB for analytics.
@@ -42,7 +42,7 @@ Streamlit GUI (gui/app.py)
 Classifier (src/classifier.py)
    |--- Voyage AI: embed product description
    |--- MongoDB Atlas: vector search for similar BTI decisions
-   |--- Claude API: top-2 section selection + hierarchical traversal
+   |--- LLM API: top-2 section selection + hierarchical traversal
         |
         v
 Up to 2 classification paths (best match + alternative)
@@ -57,7 +57,7 @@ For full details on each layer, see [docs/WIKI.md](docs/WIKI.md).
 
 | Component   | Technology                                        |
 |-------------|---------------------------------------------------|
-| LLM         | Claude Opus 4.6 (`claude-opus-4-6`)               |
+| LLM         | ANY reasoning model                               |
 | Embeddings  | Voyage AI `voyage-3-large` (1024 dim)             |
 | Graph       | NetworkX DiGraph, 7-level tariff tree             |
 | Database    | MongoDB Atlas (vector index + session logs)       |
@@ -109,7 +109,7 @@ TullTaxa/
 │   ├── models.py          # Pydantic models (ClassificationResult, etc.)
 │   ├── rag.py             # Voyage AI + MongoDB vector search
 │   ├── mongo_logger.py    # Atomic per-session MongoDB logging
-│   ├── pdf_extractor.py   # PDF -> product list via Claude document blocks
+│   ├── pdf_extractor.py   # PDF -> product list via LLM document blocks
 │   ├── validator.py       # Code & path validation against the graph
 │   ├── xml_parser.py      # Tullverket XML streaming parser
 │   └── build_graph.py     # XML -> NetworkX DiGraph builder
