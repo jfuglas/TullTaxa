@@ -7,12 +7,12 @@ readme = "CLAUDE.md"
 
 [tool.poetry.dependencies]
 python = "^3.11"
-anthropic = "^0.40"
+anthropic = ">=0.40,<0.98"
 networkx = "^3.0"
 pyhscodes = "^2.0"
 streamlit = "^1.30"
 pydantic = "^2.0"
-structlog = "^24.0"
+structlog = ">=24,<26"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^9.0.3"
