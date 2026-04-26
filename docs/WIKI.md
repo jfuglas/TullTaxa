@@ -454,17 +454,65 @@ skip the build step. **Rebuild required** whenever XML source files
 are updated, or when description-language logic changes (e.g. the
 EN/SV preference order). Run step 3 above and commit the new pickle.
 
-### Optional data-prep scripts
+### Bootstrapping the RAG corpus from scratch
 
-- `python -m scripts.upload_ebti_to_mongodb` — bulk import EBTI CSVs.
-- `python -m scripts.generate_embeddings` — pre-embed EBTI rows with
-  Voyage AI.
-- `python -m scripts.create_log_indexes` — create MongoDB indexes for
-  fast log queries.
+The repo ships only the pre-built tariff graph — it does **not** ship
+the ~116k EBTI decisions or their embeddings. To enable the RAG path
+you need to provision MongoDB Atlas + Voyage AI yourself and load the
+data.
 
-The first two scripts are gitignored because they previously
-contained connection strings; recreate them from the documented
-behavior if you need to re-run the pipeline.
+**Step 1 — Provision MongoDB Atlas.** Free M0 cluster, allowlist
+`0.0.0.0/0` (Railway dynamic IPs), database `tulltaxa`.
+
+**Step 2 — Create the vector search index.** On the
+`ebti_decisions` collection, create an Atlas Vector Search index
+named `vector_index`:
+
+```json
+{
+  "fields": [
+    {
+      "type": "vector",
+      "path": "product_text_embedding",
+      "numDimensions": 1024,
+      "similarity": "cosine"
+    },
+    { "type": "filter", "path": "chapter" }
+  ]
+}
+```
+
+**Step 3 — Get a Voyage AI API key** at
+https://www.voyageai.com/. Set `VOYAGE_API_KEY` in `.env`.
+
+**Step 4 — Download the EBTI dataset.** The EU publishes annual CSVs
+(2004–present) via the EBTI portal (DDS2-EBTI export). Drop the
+unzipped files under `DDS2-EBTI_Full/` (gitignored).
+
+**Step 5 — Load and embed.** Two helper scripts handle this. They
+are gitignored because they previously contained connection strings;
+recreate them locally with this expected behaviour:
+
+- `scripts/upload_ebti_to_mongodb.py` — for each `EBTI_YYYY.csv`,
+  normalise rows and bulk-insert into `tulltaxa.ebti_decisions`. At
+  minimum each document needs `bti_reference`, `full_code` (10-digit
+  Taric code as string), `chapter` (first 2 digits as string), and
+  `product_text` (concatenated description fields).
+- `scripts/generate_embeddings.py` — iterate over rows missing
+  `product_text_embedding`, embed `product_text` with
+  `vo.embed(..., model="voyage-3-large", input_type="document")`,
+  and write the 1024-dim vector back to the document. Batch in
+  groups of ~128 for throughput.
+
+**Step 6 — Indexes for log queries.**
+`python -m scripts.create_log_indexes` creates indexes on the
+`classification_logs` collection for fast analytics queries.
+
+**Step 7 — Verify.** Run a classification and look for
+`rag_search matches=N top_score=…` log lines. `rag_disabled` /
+`mongo_disabled` warnings mean env vars are not loaded;
+`matches=0` for everything means the vector-search index is
+mis-named or the `product_text_embedding` field path is wrong.
 
 ### Tests
 

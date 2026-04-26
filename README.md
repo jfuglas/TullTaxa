@@ -98,6 +98,80 @@ the source XML files unless you want to rebuild the graph.
 Without `VOYAGE_API_KEY` or `MONGO_URI`, the classifier still works
 end-to-end but skips the corresponding feature with a logged warning.
 
+## Optional: enable RAG over BTI decisions
+
+Out of the box the classifier runs against Claude alone. To get the
+RAG-grounded behaviour described above (every prompt augmented with
+real precedent decisions from the EU's Binding Tariff Information
+database), you need to provision two external services and load
+~116k historical EBTI rows into MongoDB yourself.
+
+### 1. Voyage AI
+
+Sign up at https://www.voyageai.com/, create an API key, and put it
+in `.env` as `VOYAGE_API_KEY`. The classifier uses the
+`voyage-3-large` model (1024 dimensions); if you want to use a
+different embedding model, change `VOYAGE_MODEL` in
+[`src/rag.py`](src/rag.py) **and** re-embed the EBTI corpus with the
+same model — the query and stored vectors must come from the same
+model.
+
+### 2. MongoDB Atlas
+
+Create a free M0 cluster at https://www.mongodb.com/cloud/atlas, add
+a database user, allowlist `0.0.0.0/0` (Railway uses dynamic IPs),
+and put the SRV connection string in `.env` as `MONGO_URI`. The app
+expects:
+
+- Database: `tulltaxa`
+- Collection for BTI rows: `ebti_decisions`
+- Collection for session logs: `classification_logs` (created
+  automatically on first write)
+
+On `ebti_decisions`, create an **Atlas Vector Search index** named
+`vector_index` with:
+
+- `path: product_text_embedding`, `numDimensions: 1024`,
+  `similarity: cosine`
+- A filter field on `chapter` (used to narrow the search at the
+  HS heading level and below)
+
+### 3. Download and embed the EBTI corpus
+
+The EU publishes the EBTI dataset as zipped CSVs (one per year,
+2004–2026) at the EU Customs Trader Portal — search for
+"DDS2-EBTI export". Place the unzipped files under
+`DDS2-EBTI_Full/` (already gitignored).
+
+Each row needs to be (a) inserted into `tulltaxa.ebti_decisions`
+with at least the fields `bti_reference`, `full_code`, `chapter`,
+`product_text`, and (b) augmented with a 1024-dim
+`product_text_embedding` produced by Voyage AI with
+`input_type="document"`.
+
+Two helper scripts handle this — they are gitignored because they
+historically held connection strings, so you'll need to recreate
+them locally. The expected behaviour:
+
+- `scripts/upload_ebti_to_mongodb.py` — read each `EBTI_YYYY.csv`,
+  normalise the columns, and bulk-insert into `ebti_decisions`.
+- `scripts/generate_embeddings.py` — iterate over rows missing
+  `product_text_embedding`, batch-embed with Voyage AI, and write
+  the vector back to the document.
+
+A reference for the expected document shape lives in
+[`src/rag.py`](src/rag.py) — the `$project` stage in `search_ebti`
+reads `bti_reference`, `full_code`, `product_text` and `score`.
+
+### 4. Verify
+
+After loading, the next classification call should log
+`rag_search matches=N top_score=…` for each Claude call. If you see
+`rag_disabled` or `mongo_disabled` warnings, the env vars are not
+being read. If you see `rag_search matches=0` for everything,
+double-check the vector-search index name and the
+`product_text_embedding` field path.
+
 ## Repository layout
 
 ```
